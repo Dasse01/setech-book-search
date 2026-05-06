@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>교과세특 추천도서 검색기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0D2B6E; --navy-dark:#091d4f; --navy-light:#1a3d8f;
+  --gold:#C9A84C; --gold-light:#e8c96a; --gold-pale:#FFF8E7;
+  --bg:#F4F2EE; --bg2:#EDEAE3; --white:#FFFFFF;
+  --text:#1a1a2e; --muted:#7a7a8c; --border:#DDD8CE;
+  --radius:10px; --shadow:0 2px 16px rgba(13,43,110,.10);
+  --shadow-lg:0 8px 40px rgba(13,43,110,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* ── 헤더 */
+.header{background:var(--navy);padding:0;position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.2)}
+.header-inner{max-width:1400px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:20px}
+.logo{display:flex;flex-direction:column;gap:1px}
+.logo-label{font-size:8px;letter-spacing:4px;color:var(--gold);font-weight:700;opacity:.9}
+.logo-title{font-family:'Noto Serif KR',serif;font-size:18px;font-weight:900;color:#fff;line-height:1.2}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.5);margin-top:1px}
+.header-center{flex:1;display:flex;justify-content:center}
+.search-wrap{width:100%;max-width:520px;position:relative}
+.search-box{width:100%;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.25);border-radius:50px;padding:10px 48px 10px 20px;font-size:14px;font-family:'Noto Sans KR',sans-serif;color:#fff;outline:none;transition:all .2s}
+.search-box::placeholder{color:rgba(255,255,255,.45)}
+.search-box:focus{background:rgba(255,255,255,.18);border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.2)}
+.search-icon{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.5);font-size:16px;pointer-events:none}
+.header-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.stat-pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 12px;font-size:11px;color:rgba(255,255,255,.8);white-space:nowrap}
+.stat-pill b{color:var(--gold);font-weight:700}
+
+/* ── 레이아웃 */
+.main{flex:1;max-width:1400px;margin:0 auto;width:100%;padding:20px 24px;display:grid;grid-template-columns:260px 1fr;gap:20px}
+
+/* ── 왼쪽 필터 패널 */
+.filter-panel{display:flex;flex-direction:column;gap:12px;position:sticky;top:116px;height:calc(100vh - 136px);overflow-y:auto}
+.filter-panel::-webkit-scrollbar{width:4px}
+.filter-panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.filter-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;box-shadow:var(--shadow)}
+.filter-head{padding:10px 14px;background:var(--navy);display:flex;align-items:center;justify-content:space-between}
+.filter-head-label{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:1.5px}
+.filter-clear{font-size:9px;color:rgba(255,255,255,.5);cursor:pointer;transition:.15s}
+.filter-clear:hover{color:var(--gold)}
+.filter-body{padding:10px 12px}
+.filter-chips{display:flex;flex-wrap:wrap;gap:5px}
+.fchip{font-size:10px;padding:3px 9px;border-radius:20px;border:1.5px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;transition:all .15s;font-family:'Noto Sans KR',sans-serif;font-weight:500;white-space:nowrap}
+.fchip:hover{border-color:var(--navy);color:var(--navy)}
+.fchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.fchip.on.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+
+/* 출판년도 슬라이더 */
+.yr-row{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:4px}
+.yr-row b{color:var(--navy);font-weight:700}
+.range-wrap{position:relative;height:20px;display:flex;align-items:center}
+.range-track{position:absolute;height:3px;border-radius:2px;background:var(--border);width:100%}
+.range-fill{position:absolute;height:3px;border-radius:2px;background:var(--navy)}
+.range-input{position:absolute;width:100%;height:3px;appearance:none;background:transparent;outline:none;cursor:pointer}
+.range-input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--navy);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer}
+
+/* ── 오른쪽 결과 */
+.result-panel{display:flex;flex-direction:column;gap:14px}
+.result-toolbar{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.result-count{font-size:12px;color:var(--muted)}
+.result-count b{color:var(--navy);font-size:15px;font-weight:900}
+.sort-btns{display:flex;gap:4px}
+.sort-btn{font-size:10px;padding:3px 9px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;transition:all .15s;font-family:'Noto Sans KR',sans-serif}
+.sort-btn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.view-btns{display:flex;gap:4px}
+.view-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s}
+.view-btn.on{background:var(--navy);border-color:var(--navy)}
+.view-btn.on svg{stroke:#fff}
+
+/* ── 도서 그리드 */
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.book-grid.list{grid-template-columns:1fr}
+
+/* 카드 뷰 */
+.book-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;transition:all .2s;cursor:pointer;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.book-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--navy)}
+.book-card-spine{height:5px;background:var(--navy);flex-shrink:0}
+.book-card-body{padding:14px 14px 10px;flex:1}
+.book-card-cats{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}
+.bcat{font-size:8.5px;padding:1px 6px;border-radius:10px;font-weight:600}
+.bcat-계열{background:#E8F0FE;color:#1a56db}
+.bcat-교과{background:#DEF7EC;color:#03543f}
+.bcat-전공{background:#FFF3CD;color:#92400e}
+.book-title{font-size:12.5px;font-weight:700;line-height:1.4;color:var(--text);margin-bottom:5px}
+.book-auth{font-size:10.5px;color:var(--muted);margin-bottom:3px}
+.book-pub{font-size:10px;color:#aaa}
+.book-card-foot{padding:8px 14px;border-top:1px solid var(--bg);display:flex;align-items:center;justify-content:space-between}
+.book-yr{font-size:10px;color:var(--muted)}
+.book-yr b{color:var(--navy);font-weight:700}
+
+/* 리스트 뷰 */
+.book-row{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:14px;transition:all .2s;cursor:pointer;box-shadow:var(--shadow)}
+.book-row:hover{border-color:var(--navy);box-shadow:var(--shadow-lg)}
+.book-row-num{font-size:11px;font-weight:700;color:var(--gold);width:28px;flex-shrink:0;text-align:center;background:var(--gold-pale);border-radius:6px;padding:3px}
+.book-row-title{font-size:13px;font-weight:700;flex:1;color:var(--text)}
+.book-row-auth{font-size:11px;color:var(--muted);width:100px;flex-shrink:0;text-align:center}
+.book-row-pub{font-size:11px;color:#aaa;width:80px;flex-shrink:0;text-align:center}
+.book-row-yr{font-size:11px;font-weight:700;color:var(--navy);width:40px;flex-shrink:0;text-align:center}
+.book-row-cats{display:flex;gap:3px;flex-wrap:wrap;width:140px;flex-shrink:0}
+
+/* 검색어 하이라이트 */
+.hl{background:#FFF176;border-radius:2px;padding:0 1px;color:var(--text)}
+
+/* 빈 상태 */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px}
+.empty-sub{font-size:12px;line-height:1.6}
+
+/* 더보기 */
+.load-more{text-align:center;padding:10px}
+.load-btn{background:var(--navy);color:#fff;border:none;border-radius:50px;padding:10px 28px;font-size:12px;font-family:'Noto Sans KR',sans-serif;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.load-btn:hover{background:var(--navy-light);box-shadow:0 4px 12px rgba(13,43,110,.3)}
+
+/* 상세 모달 */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+.modal-header{background:var(--navy);padding:20px 24px;border-radius:16px 16px 0 0;position:relative}
+.modal-title{font-family:'Noto Serif KR',serif;font-size:18px;font-weight:900;color:#fff;line-height:1.4;margin-bottom:6px}
+.modal-auth{font-size:13px;color:rgba(255,255,255,.7)}
+.modal-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:.15s}
+.modal-close:hover{background:rgba(255,255,255,.3)}
+.modal-body{padding:20px 24px}
+.modal-row{display:flex;gap:10px;margin-bottom:14px;align-items:flex-start}
+.modal-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1px;width:56px;flex-shrink:0;padding-top:3px}
+.modal-val{font-size:13px;color:var(--text);flex:1;line-height:1.5}
+.modal-tags{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.modal-tag{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:600}
+.modal-tag-계열{background:#E8F0FE;color:#1a56db}
+.modal-tag-교과{background:#DEF7EC;color:#03543f}
+.modal-tag-전공{background:#FFF3CD;color:#92400e}
+.modal-divider{height:1px;background:var(--bg);margin:14px 0}
+.modal-naver{display:block;text-align:center;background:var(--gold-pale);border:1px solid var(--gold);color:var(--navy);border-radius:8px;padding:10px;font-size:12px;font-weight:700;text-decoration:none;transition:.15s;margin-top:4px}
+.modal-naver:hover{background:var(--gold);color:#fff}
+
+/* 반응형 */
+@media(max-width:900px){
+  .main{grid-template-columns:1fr;padding:12px}
+  .filter-panel{position:static;height:auto}
+  .book-row-auth,.book-row-pub{display:none}
+}
+
+/* ── 사용자 매뉴얼 바 */
+.manual-bar{background:linear-gradient(135deg,var(--navy-dark) 0%,var(--navy) 60%,var(--navy-light) 100%);border-bottom:3px solid var(--gold)}
+.manual-bar-toggle{max-width:1400px;margin:0 auto;padding:11px 24px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;gap:12px}
+.manual-bar-toggle:hover .manual-bar-arrow{opacity:1}
+.manual-bar-left{display:flex;align-items:center;gap:10px}
+.manual-bar-icon{font-size:16px}
+.manual-bar-title{font-family:'Noto Serif KR',serif;font-size:13px;font-weight:700;color:#fff}
+.manual-bar-sub{font-size:10px;color:rgba(255,255,255,.5);margin-left:2px}
+.manual-bar-badge{font-size:8px;background:var(--gold);color:var(--navy);border-radius:10px;padding:2px 8px;font-weight:900;letter-spacing:.5px;flex-shrink:0}
+.manual-bar-arrow{font-size:11px;color:rgba(255,255,255,.6);transition:transform .3s,opacity .2s;opacity:.7;flex-shrink:0}
+.manual-bar-arrow.open{transform:rotate(180deg);opacity:1}
+.manual-body{overflow:hidden;max-height:0;transition:max-height .4s cubic-bezier(.4,0,.2,1)}
+.manual-body.open{max-height:600px}
+.manual-content{max-width:1400px;margin:0 auto;padding:18px 24px 20px}
+/* 탭 */
+.m-tabs{display:flex;gap:0;border-bottom:2px solid rgba(255,255,255,.12);margin-bottom:16px}
+.m-tab{padding:7px 16px;font-size:10.5px;font-weight:700;font-family:'Noto Sans KR',sans-serif;color:rgba(255,255,255,.45);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap;letter-spacing:.3px;background:none;border-top:none;border-left:none;border-right:none}
+.m-tab:hover{color:rgba(255,255,255,.8)}
+.m-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.m-section{display:none}
+.m-section.active{display:block}
+/* 내용 공통 */
+.m-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.m-step-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+.m-step-num{width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--navy);font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.m-step-body{}
+.m-step-title{font-size:11px;font-weight:700;color:#fff;margin-bottom:3px}
+.m-step-desc{font-size:9.5px;color:rgba(255,255,255,.6);line-height:1.6}
+.m-step-desc b{color:var(--gold-light);font-weight:600}
+.m-tip{background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.3);border-radius:8px;padding:8px 12px;font-size:9.5px;color:rgba(255,255,255,.75);line-height:1.6;margin-top:10px}
+.m-tip b{color:var(--gold-light);font-weight:700}
+/* 필터 설명 테이블 */
+.m-table{width:100%;border-collapse:collapse;font-size:9.5px}
+.m-table th{background:rgba(255,255,255,.1);padding:6px 10px;color:var(--gold);font-weight:700;border:1px solid rgba(255,255,255,.1);text-align:left}
+.m-table td{padding:5px 10px;border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.7);vertical-align:top;line-height:1.5}
+.m-table tr:nth-child(even) td{background:rgba(255,255,255,.04)}
+.m-table b{color:#fff;font-weight:600}
+/* FAQ */
+.m-faq{margin-bottom:10px;background:rgba(255,255,255,.06);border-radius:8px;padding:10px 12px;border-left:3px solid var(--gold)}
+.m-faq-q{font-size:10.5px;font-weight:700;color:#fff;margin-bottom:4px;display:flex;gap:6px}
+.m-faq-q::before{content:"Q";color:var(--gold);font-weight:900;font-size:11px;flex-shrink:0}
+.m-faq-a{font-size:9.5px;color:rgba(255,255,255,.65);line-height:1.6;padding-left:16px}
+.m-faq-a::before{content:"A. ";color:var(--gold-light);font-weight:700}
+.m-faq-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 내보내기 아이템 */
+.m-exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.m-exp-item{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px 12px;display:flex;gap:8px}
+.m-exp-icon{font-size:18px;flex-shrink:0}
+.m-exp-title{font-size:10px;font-weight:700;color:#fff;margin-bottom:3px}
+.m-exp-desc{font-size:9px;color:rgba(255,255,255,.55);line-height:1.5}
+@media(max-width:900px){.m-grid{grid-template-columns:1fr 1fr}.m-faq-grid{grid-template-columns:1fr}.m-exp-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.m-grid{grid-template-columns:1fr}.m-exp-grid{grid-template-columns:1fr}}
+
+/* ── 가이드 버튼 */
+.guide-btn{display:inline-flex;align-items:center;gap:5px;background:var(--navy);border:1.5px solid var(--gold);border-radius:20px;padding:6px 14px;font-size:11px;font-weight:700;color:var(--gold);cursor:pointer;font-family:'Noto Sans KR',sans-serif;letter-spacing:.3px;transition:all .18s;white-space:nowrap}
+.guide-btn:hover{background:var(--gold);color:var(--navy)}
+.guide-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(3px)}
+.guide-overlay.open{opacity:1;pointer-events:all}
+.guide-drawer{position:fixed;top:0;right:0;width:480px;max-width:95vw;height:100vh;background:#fff;z-index:501;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-4px 0 24px rgba(0,0,0,.15)}
+.guide-drawer.open{transform:translateX(0)}
+.guide-head{background:var(--navy);padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.guide-head-title{font-family:'Noto Serif KR',serif;font-size:16px;font-weight:900;color:#fff}
+.guide-head-sub{font-size:10px;color:rgba(255,255,255,.6);margin-top:2px}
+.guide-close{background:rgba(255,255,255,.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:.15s}
+.guide-close:hover{background:rgba(255,255,255,.3)}
+.guide-tabs{display:flex;border-bottom:2px solid #e8e7e2;background:#fafaf8;flex-shrink:0;overflow-x:auto}
+.guide-tab{flex-shrink:0;padding:8px 12px;font-size:10px;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;background:transparent;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s;white-space:nowrap}
+.guide-tab.active{color:var(--navy);border-bottom-color:var(--gold)}
+.guide-body{flex:1;overflow-y:auto;padding:16px 18px}
+.guide-section{display:none}.guide-section.active{display:block}
+.gs-badge{display:inline-block;background:var(--navy);color:var(--gold);font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:10px;margin-bottom:8px}
+.gs-title{font-size:14px;font-weight:900;color:var(--navy);margin-bottom:12px}
+.gs-card{background:#F4F2EE;border-radius:8px;padding:10px 13px;margin-bottom:8px;border-left:4px solid var(--navy)}
+.gs-card.gold{border-left-color:var(--gold);background:#FFF8E7}.gs-card.green{border-left-color:#1B5E20;background:#E8F5E9}.gs-card.red{border-left-color:#B71C1C;background:#FFEBEE}.gs-card.purple{border-left-color:#4A148C;background:#F3E5F5}.gs-card.teal{border-left-color:#006064;background:#E0F7FA}
+.gs-card-label{font-size:9px;font-weight:700;color:var(--navy);letter-spacing:.5px;margin-bottom:3px}
+.gs-card-label.gold{color:#92400E}.gs-card-label.green{color:#1B5E20}.gs-card-label.red{color:#B71C1C}.gs-card-label.purple{color:#4A148C}
+.gs-card-text{font-size:10.5px;color:#333;line-height:1.65}.gs-card-text b{color:var(--navy);font-weight:700}
+.gs-step{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+.gs-step-num{width:22px;height:22px;border-radius:50%;background:var(--navy);color:var(--gold);font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.gs-step-body .label{font-size:10.5px;font-weight:700;color:var(--navy);margin-bottom:2px}
+.gs-step-body .desc{font-size:9.5px;color:#555;line-height:1.6}
+.gs-warn{background:#FFF3E0;border:1px solid #FFB74D;border-radius:6px;padding:8px 10px;font-size:10px;color:#E65100;line-height:1.6;margin-bottom:8px}
+.gs-warn b{font-weight:700}
+.gs-ok{background:#E8F5E9;border:1px solid #66BB6A;border-radius:6px;padding:8px 10px;font-size:10px;color:#1B5E20;line-height:1.6;margin-bottom:8px}
+.gs-compare{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.gs-compare-col{border-radius:6px;padding:8px;font-size:9.5px;line-height:1.6}
+.gs-compare-col.bad{background:#FFEBEE;color:#B71C1C}.gs-compare-col.good{background:#E8F5E9;color:#1B5E20}
+.gs-compare-col .h{font-weight:700;font-size:10px;margin-bottom:4px}
+.guide-footer{padding:12px 18px;border-top:1px solid #e8e7e2;background:#F4F2EE;flex-shrink:0;text-align:center;font-size:10px;color:#888}
+.guide-footer b{color:var(--navy)}
+/* ── 통계 차트 */
+.stats-bar{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+.stats-toggle{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;cursor:pointer;user-select:none;transition:background .12s}
+.stats-toggle:hover{background:var(--bg)}.stats-toggle-left{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--navy)}
+.stats-toggle-arrow{font-size:11px;color:var(--muted);transition:transform .25s}
+.stats-toggle-arrow.open{transform:rotate(180deg)}
+.stats-content{display:none;padding:12px 14px 14px;border-top:1px solid var(--border)}
+.stats-content.open{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.chart-label{font-size:10px;font-weight:700;color:var(--navy);margin-bottom:6px;text-align:center}
+@media(max-width:760px){.stats-content.open{grid-template-columns:1fr}.guide-drawer{width:100vw}}
+</style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
+<body>
+
+<!-- 헤더 -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-label">IPSIAI.COM</div>
+      <div class="logo-title">교과세특 추천도서</div>
+      <div class="logo-sub">300권 시리즈 통합 검색기</div>
+    </div>
+    <div class="header-center">
+      <div class="search-wrap">
+        <input class="search-box" id="searchInput" placeholder="도서명, 저자명, 출판사 검색..." oninput="applyAll()" autocomplete="off">
+        <span class="search-icon">🔍</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="stat-pill">총 <b id="totalCount">0</b>권</div>
+      <div class="stat-pill">검색결과 <b id="resultCount">0</b>권</div>
+      <button class="guide-btn" onclick="openGuide()">📖 학종 가이드</button>
+    </div>
+  </div>
+</header>
+
+<!-- 사용자 매뉴얼 -->
+<div class="manual-bar">
+  <div class="manual-bar-toggle" onclick="toggleManual()">
+    <div class="manual-bar-left">
+      <span class="manual-bar-icon">📖</span>
+      <span class="manual-bar-title">사용자 매뉴얼</span>
+      <span class="manual-bar-sub">— 교과세특 추천도서 검색기 이용 가이드</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="manual-bar-badge">HOW TO USE</span>
+      <span class="manual-bar-arrow open" id="manualArrow">▼</span>
+    </div>
+  </div>
+  <div class="manual-body open" id="manualBody">
+    <div class="manual-content">
+      <!-- 탭 -->
+      <div class="m-tabs">
+        <button class="m-tab active" id="mt-start" onclick="switchMTab('start')">🚀 빠른 시작</button>
+        <button class="m-tab" id="mt-filter" onclick="switchMTab('filter')">🎛️ 필터 사용법</button>
+        <button class="m-tab" id="mt-view" onclick="switchMTab('view')">📋 보기·정렬</button>
+        <button class="m-tab" id="mt-detail" onclick="switchMTab('detail')">📖 상세 정보</button>
+        <button class="m-tab" id="mt-faq" onclick="switchMTab('faq')">❓ FAQ</button>
+      </div>
+
+      <!-- 🚀 빠른 시작 -->
+      <div class="m-section active" id="ms-start">
+        <div class="m-grid">
+          <div class="m-step-card">
+            <div class="m-step-num">1</div>
+            <div class="m-step-body">
+              <div class="m-step-title">검색창에 키워드 입력</div>
+              <div class="m-step-desc">상단 검색창에 <b>도서명·저자명·출판사</b>를 입력하면 실시간으로 결과가 필터링됩니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num">2</div>
+            <div class="m-step-body">
+              <div class="m-step-title">왼쪽 필터 선택</div>
+              <div class="m-step-desc"><b>계열·교과·전공</b> 버튼을 클릭해 분류를 좁히세요. 복수 선택이 가능하며 OR 조건으로 검색됩니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num">3</div>
+            <div class="m-step-body">
+              <div class="m-step-title">출판년도 범위 설정</div>
+              <div class="m-step-desc">슬라이더 두 개로 <b>출판 연도 범위</b>를 조정하세요. 기본값은 전체 범위(1973~2024)입니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num">4</div>
+            <div class="m-step-body">
+              <div class="m-step-title">도서 카드 클릭</div>
+              <div class="m-step-desc">카드를 클릭하면 <b>계열·교과·세부전공</b> 전체 분류와 <b>네이버 도서 검색 바로가기</b>가 표시됩니다.</div>
+            </div>
+          </div>
+        </div>
+        <div class="m-tip">💡 <b>Tip.</b> 검색어 + 필터를 동시에 적용할 수 있습니다. 예) 검색창에 <b>"인공지능"</b> 입력 후 계열 <b>"공학"</b> 선택 → 공학 계열 AI 관련 도서만 표시</div>
+      </div>
+
+      <!-- 🎛️ 필터 사용법 -->
+      <div class="m-section" id="ms-filter">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <table class="m-table">
+            <tr><th colspan="2">📚 계열별 필터</th></tr>
+            <tr><td><b>인문</b></td><td>철학·역사·문학·언어 등 인문학 계열</td></tr>
+            <tr><td><b>사회</b></td><td>사회·정치·경제·법 관련 사회과학</td></tr>
+            <tr><td><b>자연</b></td><td>수학·물리·화학·생물 등 자연과학</td></tr>
+            <tr><td><b>공학</b></td><td>IT·기계·전기·건축 등 공학 계열</td></tr>
+            <tr><td><b>의약</b></td><td>의학·약학·간호·보건 계열</td></tr>
+            <tr><td><b>예체능</b></td><td>미술·음악·체육·연극 등</td></tr>
+            <tr><td><b>교육</b></td><td>교육학·교직 관련 도서</td></tr>
+          </table>
+          <table class="m-table">
+            <tr><th colspan="2">📖 교과별 필터</th></tr>
+            <tr><td><b>국어</b></td><td>문학·언어·화법·독서 교과 연계</td></tr>
+            <tr><td><b>영어</b></td><td>영어 원서·영어교육 연계 도서</td></tr>
+            <tr><td><b>수학</b></td><td>수학·통계·확률 교과 연계</td></tr>
+            <tr><td><b>과학</b></td><td>물리·화학·생명·지구과학 연계</td></tr>
+            <tr><td><b>도덕</b></td><td>윤리·도덕·생활과 윤리 교과 연계</td></tr>
+            <tr><td colspan="2" style="color:rgba(255,255,255,.4);font-size:9px">※ 복수 선택 시 OR 조건 적용</td></tr>
+          </table>
+        </div>
+        <div class="m-tip" style="margin-top:10px">💡 <b>전공/세부분야</b> 필터는 의약계열(의예·한의예·치의예·수의예·약학·간호·생명·환경)과 공학계열(컴퓨터·SW·기계·로봇·전기전자·화공), 인문사회계열(경영·경제·미디어·역사·상담심리) 19종을 지원합니다. 각 필터 우측 <b>초기화</b>를 클릭하면 해당 분류만 초기화됩니다.</div>
+      </div>
+
+      <!-- 📋 보기·정렬 -->
+      <div class="m-section" id="ms-view">
+        <div class="m-grid">
+          <div class="m-step-card">
+            <div class="m-step-num" style="background:rgba(255,255,255,.15);color:#fff;font-size:14px">⊞</div>
+            <div class="m-step-body">
+              <div class="m-step-title">카드 뷰 (기본)</div>
+              <div class="m-step-desc">도서를 <b>카드 형태</b>로 표시합니다. 분류 태그·저자·출판사를 한눈에 확인할 수 있습니다. 상단 컬러 바로 계열을 구분합니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num" style="background:rgba(255,255,255,.15);color:#fff;font-size:14px">≡</div>
+            <div class="m-step-body">
+              <div class="m-step-title">리스트 뷰</div>
+              <div class="m-step-desc">도서를 <b>표 형태</b>로 표시합니다. 제목·저자·출판사·연도·분류를 한 행에 표시해 비교하기 좋습니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num" style="font-size:12px">가나</div>
+            <div class="m-step-body">
+              <div class="m-step-title">정렬 옵션</div>
+              <div class="m-step-desc"><b>제목순</b>(가나다), <b>출판년도</b>(최신순), <b>저자순</b>(가나다) 3가지 정렬을 지원합니다. 필터/검색 결과 내에서 실시간으로 재정렬됩니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num" style="font-size:12px">+50</div>
+            <div class="m-step-body">
+              <div class="m-step-title">더보기</div>
+              <div class="m-step-desc">한 번에 <b>80권</b>씩 표시하며, 하단 <b>더보기</b> 버튼을 클릭하면 50권씩 추가 로드됩니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 📖 상세 정보 -->
+      <div class="m-section" id="ms-detail">
+        <div class="m-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+          <div class="m-step-card">
+            <div class="m-step-num">①</div>
+            <div class="m-step-body">
+              <div class="m-step-title">도서 클릭 → 모달 팝업</div>
+              <div class="m-step-desc">카드나 행을 클릭하면 <b>상세 정보 팝업</b>이 열립니다. 계열·교과·세부전공 분류를 한눈에 확인하세요.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num">②</div>
+            <div class="m-step-body">
+              <div class="m-step-title">네이버 도서 검색 연동</div>
+              <div class="m-step-desc">모달 하단 <b>네이버에서 도서 검색 →</b> 버튼을 클릭하면 해당 도서를 네이버에서 바로 검색할 수 있습니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num">③</div>
+            <div class="m-step-body">
+              <div class="m-step-title">모달 닫기</div>
+              <div class="m-step-desc">팝업 우측 상단 <b>✕ 버튼</b>, 배경 클릭, 또는 키보드 <b>ESC</b>를 눌러 닫을 수 있습니다.</div>
+            </div>
+          </div>
+          <div class="m-step-card">
+            <div class="m-step-num">④</div>
+            <div class="m-step-body">
+              <div class="m-step-title">검색어 하이라이트</div>
+              <div class="m-step-desc">검색창에 입력한 키워드가 <b style="background:#FFF176;color:#333;padding:0 2px;border-radius:2px">노란색</b>으로 하이라이트 표시됩니다.</div>
+            </div>
+          </div>
+        </div>
+        <div class="m-tip">📌 <b>데이터 기준:</b> 교과세특 추천도서 300권 시리즈 (1~5권) 통합 — 총 <b>1,321권</b> | ipsiai.com 김휘창입시컨설팅 | 031-978-1117</div>
+      </div>
+
+      <!-- ❓ FAQ -->
+      <div class="m-section" id="ms-faq">
+        <div class="m-faq-grid">
+          <div class="m-faq">
+            <div class="m-faq-q">검색 결과가 0건이에요</div>
+            <div class="m-faq-a">필터와 검색어를 동시에 적용하면 교집합으로 필터링됩니다. 우측 하단 <b>전체 필터 초기화</b>를 눌러 리셋하세요.</div>
+          </div>
+          <div class="m-faq">
+            <div class="m-faq-q">복수 필터 선택 시 AND인가요 OR인가요?</div>
+            <div class="m-faq-a">같은 분류(계열) 안에서는 <b>OR</b>, 다른 분류(계열+교과)끼리는 <b>AND</b> 조건입니다. 예) 계열 [인문+공학] + 교과 [국어] = (인문 또는 공학)이면서 국어 교과인 도서.</div>
+          </div>
+          <div class="m-faq">
+            <div class="m-faq-q">총 1321권인데 1320권만 나와요</div>
+            <div class="m-faq-a">출판년도 슬라이더 범위가 1973~2024로 설정되어 있는지 확인하세요. 1973년 출판 도서(Hope for the Flowers)가 포함됩니다.</div>
+          </div>
+          <div class="m-faq">
+            <div class="m-faq-q">같은 도서가 여러 분류에 표시돼요</div>
+            <div class="m-faq-a">한 도서가 계열별·교과별·전공별 여러 권에 수록된 경우입니다. 중복 제거 후 모든 분류 태그를 한 카드에 통합 표시합니다.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 메인 -->
+<div class="main">
+  <!-- 왼쪽 필터 -->
+  <aside class="filter-panel">
+
+    <!-- 계열별 -->
+    <div class="filter-card">
+      <div class="filter-head">
+        <span class="filter-head-label">📚 계열별</span>
+        <span class="filter-clear" onclick="clearFilter('계열')">초기화</span>
+      </div>
+      <div class="filter-body">
+        <div class="filter-chips" id="f-계열"></div>
+      </div>
+    </div>
+
+    <!-- 교과별 -->
+    <div class="filter-card">
+      <div class="filter-head">
+        <span class="filter-head-label">📖 교과별</span>
+        <span class="filter-clear" onclick="clearFilter('교과')">초기화</span>
+      </div>
+      <div class="filter-body">
+        <div class="filter-chips" id="f-교과"></div>
+      </div>
+    </div>
+
+    <!-- 전공별 -->
+    <div class="filter-card">
+      <div class="filter-head">
+        <span class="filter-head-label">🎓 전공/세부분야</span>
+        <span class="filter-clear" onclick="clearFilter('전공')">초기화</span>
+      </div>
+      <div class="filter-body">
+        <div class="filter-chips" id="f-전공"></div>
+      </div>
+    </div>
+
+    <!-- 출판년도 -->
+    <div class="filter-card">
+      <div class="filter-head">
+        <span class="filter-head-label">📅 출판년도</span>
+        <span class="filter-clear" onclick="resetYear()">초기화</span>
+      </div>
+      <div class="filter-body">
+        <div class="yr-row">
+          <span>출판년도 범위</span>
+          <span><b id="yrMin">1973</b> ~ <b id="yrMax">2024</b></span>
+        </div>
+        <div class="range-wrap">
+          <div class="range-track"></div>
+          <div class="range-fill" id="rangeFill"></div>
+          <input type="range" class="range-input" id="rangeMin" min="1973" max="2024" value="1973" oninput="onRangeMin()">
+        </div>
+        <div class="range-wrap" style="margin-top:4px">
+          <div class="range-track"></div>
+          <div class="range-fill" id="rangeFill2"></div>
+          <input type="range" class="range-input" id="rangeMax" min="1999" max="2024" value="2024" oninput="onRangeMax()">
+        </div>
+      </div>
+    </div>
+
+    <!-- 전체 초기화 -->
+    <button onclick="resetAll()" style="background:var(--navy);color:#fff;border:none;border-radius:8px;padding:10px;font-size:12px;font-family:'Noto Sans KR',sans-serif;font-weight:600;cursor:pointer;letter-spacing:.5px;transition:.15s" onmouseover="this.style.background='#1a3d8f'" onmouseout="this.style.background='var(--navy)'">
+      🔄 전체 필터 초기화
+    </button>
+  </aside>
+
+  <!-- 오른쪽 결과 -->
+  <section class="result-panel">
+  <div class="stats-bar">
+    <div class="stats-toggle" onclick="toggleStats()">
+      <div class="stats-toggle-left">📊 도서 분포 현황<span id="statsInfo" style="font-size:9px;color:var(--muted);font-weight:400;margin-left:6px"></span></div>
+      <span class="stats-toggle-arrow" id="statsArrow">▼</span>
+    </div>
+    <div class="stats-content" id="statsContent">
+      <div><div class="chart-label">계열별 분포</div><div style="position:relative;height:160px"><canvas id="chartCat" role="img" aria-label="계열별 도서 분포">계열별 도서 분포</canvas></div></div>
+      <div><div class="chart-label">교과별 분포</div><div style="position:relative;height:160px"><canvas id="chartSub" role="img" aria-label="교과별 도서 분포">교과별 도서 분포</canvas></div></div>
+      <div><div class="chart-label">출판년도 분포</div><div style="position:relative;height:160px"><canvas id="chartYr" role="img" aria-label="출판년도 분포">출판년도 분포</canvas></div></div>
+    </div>
+  </div>
+
+    <div class="result-toolbar">
+      <div class="result-count"><b id="showCount">0</b>권 표시 중</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="sort-btns">
+          <button class="sort-btn on" id="s-title" onclick="setSort('title')">제목순</button>
+          <button class="sort-btn" id="s-year" onclick="setSort('year')">출판년도</button>
+          <button class="sort-btn" id="s-auth" onclick="setSort('auth')">저자순</button>
+        </div>
+        <div class="view-btns">
+          <button class="view-btn on" id="v-grid" onclick="setView('grid')" title="카드뷰">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="1.5"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="8" y="1" width="5" height="5" rx="1"/><rect x="1" y="8" width="5" height="5" rx="1"/><rect x="8" y="8" width="5" height="5" rx="1"/></svg>
+          </button>
+          <button class="view-btn" id="v-list" onclick="setView('list')" title="리스트뷰">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#555" stroke-width="1.5"><line x1="1" y1="3" x2="13" y2="3"/><line x1="1" y1="7" x2="13" y2="7"/><line x1="1" y1="11" x2="13" y2="11"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="bookGrid" class="book-grid"></div>
+    <div class="load-more" id="loadMore" style="display:none">
+      <button class="load-btn" onclick="loadMore()">더보기 (+50권)</button>
+    </div>
+  </section>
+</div>
+
+<!-- 상세 모달 -->
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-auth" id="modalAuth"></div>
+      <button class="modal-close" onclick="document.getElementById('modalBg').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const BOOKS=[{"nm":"10대에 작가가 되고 싶은 나, 어떻게 할까?","auth":"김은재","pub":"오유아이","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"10대와 통하는 평화통일 이야기","auth":"정주진","pub":"철수와영희","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"MT 심리학","auth":"손강숙","pub":"청어람주니어","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"가볍게 꺼내 읽는 사피엔스","auth":"장바티스트 드 파나피외","pub":"북스힐","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"강인욱의 고고학 여행","auth":"강인욱","pub":"흐름출판","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"거꾸로 읽는 철학이야기","auth":"강성률","pub":"글로벌콘텐츠","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"고난과 웃음의 나라","auth":"정병호","pub":"창비","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"고대에서 도착한 생각들","auth":"전호태","pub":"창비","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"국보, 역사의 명장면을 담다","auth":"배한철","pub":"매일경제신문사","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"군중심리","auth":"귀스타브 르 봉","pub":"현대지성","yr":2021,"계열":["인문"],"교과":[],"전공":[]},{"nm":"그동안 나는 너무 많이 참아왔다","auth":"강현식, 최은혜","pub":"생각의길","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"그들은 왜 문화재를 돌려주지 않는가","auth":"김경민","pub":"을유문화사","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"그래서, 프랑스","auth":"김미연","pub":"씽크스마트","yr":2023,"계열":["인문"],"교과":[],"전공":[]},{"nm":"나는 독일인입니다","auth":"노라 크루크","pub":"엘리","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"나는 심리치료사입니다","auth":"메리 파이퍼","pub":"위고","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"나쓰메 소세키 인생의 이야기","auth":"나쓰메 소세키","pub":"시와서","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"나의 직업 방송 작가","auth":"임선경","pub":"푸른들녘","yr":2017,"계열":["인문"],"교과":[],"전공":[]},{"nm":"내 마음의 도서관 비블리오테카","auth":"최정태","pub":"한길사","yr":2021,"계열":["인문"],"교과":[],"전공":[]},{"nm":"내 친구 압둘와합을 소개합니다","auth":"김혜진","pub":"원더박스","yr":2021,"계열":["인문"],"교과":[],"전공":[]},{"nm":"다시, 책으로","auth":"매리언 울프","pub":"어크로스","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"로쟈의 한국 현대문학 수업","auth":"이현우","pub":"추수밭","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"먹고 마시고 요리하라","auth":"강재호","pub":"나무를심는사람들","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"문명으로 읽는 종교 이야기","auth":"홍익희","pub":"행성B","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"미국 영어 문화 수업 합하고 더한 책","auth":"김아영","pub":"사람in","yr":2022,"계열":["인문"],"교과":[],"전공":[]},{"nm":"미드 번역을 위한 공부법","auth":"박윤슬","pub":"더라인북스","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"베를린, 베를린","auth":"이은정","pub":"창비","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"사춘기를 위한 맞춤법 수업","auth":"권희린","pub":"생각학교","yr":2021,"계열":["인문"],"교과":[],"전공":[]},{"nm":"상담자가 건네는 말","auth":"하혜숙","pub":"에피스테메","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"스웨터로 떠날래","auth":"안나 니콜스카야","pub":"바람의아이들","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"스토리, 꼭 그래야 할까?","auth":"양혜석, 문아름","pub":"시공아트","yr":2022,"계열":["인문"],"교과":[],"전공":[]},{"nm":"역사의 쓸모","auth":"최태성","pub":"다산초당","yr":2019,"계열":["인문"],"교과":[],"전공":["역사"]},{"nm":"열일곱 살에 읽는 논어","auth":"김태진","pub":"메멘토","yr":2017,"계열":["인문"],"교과":[],"전공":[]},{"nm":"요즘 중국","auth":"곤도 다이스케","pub":"세종서적","yr":2023,"계열":["인문"],"교과":[],"전공":[]},{"nm":"우리말의 탄생","auth":"최경봉","pub":"책과함께","yr":2019,"계열":["인문"],"교과":[],"전공":[]},{"nm":"중국 문화 알기","auth":"한중인문학교류연구소","pub":"시사중국어사","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"지극히 사적인 프랑스","auth":"오헬리엉 루베르, 윤여진","pub":"틈새책방","yr":2023,"계열":["인문"],"교과":[],"전공":[]},{"nm":"지금은 일본을 읽을 시간","auth":"심형철 외","pub":"도서출판민규","yr":2022,"계열":["인문"],"교과":[],"전공":[]},{"nm":"진화하는 언어","auth":"닉 채터, 모텐 H 크리스티안센","pub":"웨일북","yr":2023,"계열":["인문"],"교과":[],"전공":[]},{"nm":"청소년을 위한 매력적인 글쓰기","auth":"이형준","pub":"하늘아래","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"청소년을 위한 천일야화","auth":"앤드루 랭","pub":"서해문집","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"톨스토이 대표단편선","auth":"레프 니콜라예비치 톨스토이","pub":"백만문화사","yr":2016,"계열":["인문"],"교과":[],"전공":[]},{"nm":"하버드 논리학 수업","auth":"월러드 밴 오먼 콰인","pub":"유엑스리뷰","yr":2020,"계열":["인문"],"교과":[],"전공":[]},{"nm":"한번쯤, 큐레이터","auth":"정명희","pub":"사회평론","yr":2021,"계열":["인문"],"교과":[],"전공":[]},{"nm":"2024 콘텐츠가 전부다","auth":"노가영 외","pub":"미래의창","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"강한 이스라엘 군대의 비밀","auth":"노석조","pub":"메디치미디어","yr":2018,"계열":["사회"],"교과":[],"전공":[]},{"nm":"공정 이후의 세계","auth":"김정희원","pub":"창비","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"국제분쟁, 무엇이 문제일까?","auth":"김미조","pub":"동아엠앤비","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"그냥 하지 말라","auth":"송길영","pub":"북스톤","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"금융 오디세이","auth":"차현진","pub":"메디치미디어","yr":2021,"계열":["사회"],"교과":["사회"],"전공":[]},{"nm":"기후를 위한 경제학","auth":"김병권","pub":"착한책가게","yr":2023,"계열":["사회"],"교과":[],"전공":["경제"]},{"nm":"나는 감이 아니라 데이터로 말한다","auth":"신현호","pub":"한겨레출판","yr":2019,"계열":["사회"],"교과":[],"전공":[]},{"nm":"나는 게임한다 고로 존재한다","auth":"이동은","pub":"자음과모음","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"나는 멈춘 비행기의 승무원입니다","auth":"우은빈","pub":"애플북스","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"내가 검찰을 떠난 이유","auth":"이연주","pub":"포르체","yr":2020,"계열":["사회"],"교과":[],"전공":[]},{"nm":"돈이 먼저 움직인다","auth":"제현주","pub":"어크로스","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"똑똑하게 생존하기","auth":"칼 벅스트롬, 제빈 웨스트","pub":"안드로메디안","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"무조건 팔리는 카피 단어장","auth":"간다 마시노리, 기누타 쥰이치","pub":"동양북스","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"미디어 읽고 쓰기","auth":"이승화","pub":"시간여행","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"미래를 위한 새로운 생각","auth":"마야 괴펠","pub":"나무생각","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"밥은 먹고 다니냐는 말","auth":"정은정","pub":"한티재","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"범죄심리 해부노트","auth":"이수정, 이은진","pub":"김영사","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"법정의 얼굴들","auth":"박주영","pub":"모로","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"사이보그가 되다","auth":"김초엽, 김원영","pub":"사계절","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"세계미래보고서 2035-2055","auth":"박영숙, 제롬 글렌","pub":"교보문고","yr":2020,"계열":["사회"],"교과":[],"전공":[]},{"nm":"세금의 흑역사","auth":"마이클 킨, 조엘 슬렘로드","pub":"세종서적","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"세속의 철학자들","auth":"로버트 L 하일브로너","pub":"더테라스","yr":2023,"계열":["사회"],"교과":[],"전공":[]},{"nm":"순서파괴","auth":"콜린 브라이어, 빌 카","pub":"다산북스","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"숫자로 경영하라 5","auth":"최종학","pub":"원앤북스","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"스무 살에 알았더라면 좋았을 것들","auth":"티나 실리그","pub":"웅진지식하우스","yr":2020,"계열":["사회"],"교과":[],"전공":[]},{"nm":"아픔이 길이 되려면","auth":"김승섭","pub":"동아시아사","yr":2017,"계열":["사회"],"교과":[],"전공":["의학_의예"]},{"nm":"애덤 스미스","auth":"다카시마 젠야","pub":"에이케이커뮤니케이션즈","yr":2020,"계열":["사회"],"교과":[],"전공":["경제"]},{"nm":"어떤 호소의 말들","auth":"최은숙","pub":"창비","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"이름이 법이 될 때","auth":"정혜진","pub":"동녘","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"이상하고 아름다운 밥벌이의 경제학","auth":"류동민","pub":"빚은책들","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"인간 섬","auth":"장 지글러","pub":"갈라파고스","yr":2020,"계열":["사회"],"교과":["도덕"],"전공":[]},{"nm":"인구 미래 공존","auth":"조영태","pub":"북스톤","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"인플루언서(인문잡지 한편 2)","auth":"이유진 외","pub":"민음사","yr":2020,"계열":["사회"],"교과":[],"전공":[]},{"nm":"저렴한 것들의 세계사","auth":"라즈 파텔, 제이슨 W. 무어","pub":"북돋움","yr":2020,"계열":["사회"],"교과":[],"전공":[]},{"nm":"중간착취의 지옥도","auth":"남보라 외","pub":"글항아리","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"지금 여기, 무탈한가요?","auth":"오찬호","pub":"북트리거","yr":2020,"계열":["사회"],"교과":[],"전공":[]},{"nm":"지리의 힘 2","auth":"팀 마샬","pub":"사이","yr":2022,"계열":["사회"],"교과":[],"전공":[]},{"nm":"착한 소비는 없다","auth":"최원형","pub":"자연과 생태","yr":2020,"계열":["사회"],"교과":[],"전공":[]},{"nm":"최소한의 선의","auth":"문유석","pub":"문학동네","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"파타고니아, 파도가 칠 때는 서핑을","auth":"이본 쉬나드","pub":"라이팅하우스","yr":2020,"계열":["사회"],"교과":[],"전공":["경영"]},{"nm":"프로보커터","auth":"김내훈","pub":"서해문집","yr":2021,"계열":["사회"],"교과":[],"전공":[]},{"nm":"호모루덴스","auth":"요한 하위징아","pub":"연암서가","yr":2018,"계열":["사회"],"교과":[],"전공":[]},{"nm":"강민지의 패션 일러스트 클래스","auth":"강민지","pub":"루비박스","yr":2020,"계열":["자연"],"교과":[],"전공":[]},{"nm":"거의 모든 물질의 화학","auth":"김병민","pub":"현암사","yr":2022,"계열":["자연"],"교과":[],"전공":["화학공학"]},{"nm":"곽재식의 세균 박람회","auth":"곽재식","pub":"김영사","yr":2020,"계열":["자연"],"교과":[],"전공":["약학"]},{"nm":"기후 변화 시대의 사랑","auth":"김기창","pub":"민음사","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"나는 풍요로웠고, 지구는 달라졌다","auth":"호프 자런","pub":"김영사","yr":2020,"계열":["자연"],"교과":[],"전공":[]},{"nm":"내 속엔 미생물이 너무도 많아","auth":"에드 용","pub":"어크로스","yr":2017,"계열":["자연"],"교과":[],"전공":[]},{"nm":"대한민국 돼지 이야기","auth":"최승철, 김태경","pub":"pannpen(팬앤펜)","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"동물 윤리 대논쟁","auth":"최훈","pub":"사월의책","yr":2019,"계열":["자연"],"교과":[],"전공":[]},{"nm":"동물과 함께하는 삶","auth":"아이샤 아크타르","pub":"가지","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"동물의 감정에 관한 생각","auth":"프란스 드 발","pub":"세종서적","yr":2019,"계열":["자연"],"교과":[],"전공":[]},{"nm":"떨림과 울림","auth":"김상욱","pub":"동아시아","yr":2018,"계열":["자연"],"교과":[],"전공":["전기전자공학"]},{"nm":"랩 걸","auth":"호프 자런","pub":"알마","yr":2017,"계열":["자연"],"교과":[],"전공":[]},{"nm":"미래를 바꾸는 탄소 농업 ","auth":"허북구","pub":"중앙생활사","yr":2022,"계열":["자연"],"교과":[],"전공":[]},{"nm":"미생물 노트","auth":"사마키 다케오","pub":"시그마북스","yr":2020,"계열":["자연"],"교과":[],"전공":[]},{"nm":"분자 조각가들","auth":"백승만","pub":"해나무","yr":2023,"계열":["자연"],"교과":[],"전공":["화학공학"]},{"nm":"새빨간 거짓말, 통계","auth":"대럴 허프","pub":"청년정신","yr":2022,"계열":["자연"],"교과":["수학"],"전공":[]},{"nm":"생물학의 쓸모","auth":"김응빈","pub":"더퀘스트","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"생애주기 영양학","auth":"이연숙 외","pub":"교문사","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"섬유지식 기초","auth":"안동진","pub":"한울","yr":2020,"계열":["자연"],"교과":[],"전공":[]},{"nm":"수상한 생선의 진짜로 해부하는 과학책1: 바다 생물","auth":"김준연","pub":"arte(아르테)","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"수학은 어떻게 문명을 만들었는가","auth":"마이클 브룩스","pub":"브론스테인","yr":2022,"계열":["자연"],"교과":[],"전공":[]},{"nm":"수학의 쓸모","auth":"닉 폴슨, 제임스 스콧 벨","pub":"더퀘스트","yr":2020,"계열":["자연"],"교과":["수학"],"전공":[]},{"nm":"숲은 고요하지 않다","auth":"마들렌 치게","pub":"흐름출판","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"시간은 흐르지 않는다","auth":"카를로 로벨리","pub":"쌤앤파커스","yr":2019,"계열":["자연"],"교과":[],"전공":[]},{"nm":"시그널 기후의 경고","auth":"안영인","pub":"엔자임헬스","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"식물의 책","auth":"이소영","pub":"책읽는수요일","yr":2019,"계열":["자연"],"교과":[],"전공":[]},{"nm":"식물학자의 노트","auth":"신혜우","pub":"김영사","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"아무도 본 적 없던 바다","auth":"에디스 위더","pub":"타인의사유","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"알기 쉬운 대기과학","auth":"한국기상학회","pub":"시그마프레스","yr":2020,"계열":["자연"],"교과":[],"전공":[]},{"nm":"엔드 오브 타임","auth":"브라이언 그린","pub":"와이즈베리","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"역노화","auth":"세르게이 영","pub":"더퀘스트","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"열두 발자국","auth":"정재승","pub":"어크로스","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"외식서비스 마케팅","auth":"김태희 외","pub":"파워북","yr":2022,"계열":["자연"],"교과":[],"전공":[]},{"nm":"웃음이 닮았다","auth":"칼 짐머","pub":"사이언스북스","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"이어 쓰는 조경학개론","auth":"이규목 외","pub":"한숲","yr":2020,"계열":["자연"],"교과":[],"전공":[]},{"nm":"이토록 굉장한 세계","auth":"에드 용","pub":"어크로스","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"정석근 교수의 되짚어보는 수산학","auth":"정석근","pub":"베토","yr":2022,"계열":["자연"],"교과":[],"전공":[]},{"nm":"정원사를 위한 라틴어 수업","auth":"리처드 버드","pub":"궁리","yr":2019,"계열":["자연"],"교과":[],"전공":[]},{"nm":"정원의 세계","auth":"제임스 나르디","pub":"돌배나무","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"천문학 이야기","auth":"팀 제임스","pub":"한빛비즈","yr":2023,"계열":["자연"],"교과":[],"전공":[]},{"nm":"통계101×데이터 분석","auth":"아베 마사토","pub":"프리렉","yr":2022,"계열":["자연"],"교과":[],"전공":[]},{"nm":"현장 중심의 영양교육과 상담","auth":"서정숙 외","pub":"교문사","yr":2021,"계열":["자연"],"교과":[],"전공":[]},{"nm":"흙, 생명을 담다","auth":"게이브 브라운","pub":"리리","yr":2022,"계열":["자연"],"교과":[],"전공":[]},{"nm":"개인맞춤 영양의 시대가 온다","auth":"김경철 외","pub":"클라우드나인","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"건축과 객체","auth":"그레이엄 하먼","pub":"갈무리","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"공대생을 따라잡는 자신만만 공학 이야기","auth":"한화택","pub":"플루토","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"공업화학","auth":"정찬문","pub":"자유아카데미","yr":2020,"계열":["공학"],"교과":[],"전공":[]},{"nm":"공학자의 세상 보는 눈","auth":"유만선","pub":"시공사","yr":2020,"계열":["공학"],"교과":[],"전공":["기계공학"]},{"nm":"구글 엔지니어는 이렇게 일한다","auth":"타이터스 윈터스 외","pub":"한빛미디어","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"기계비평들","auth":"전치형 외","pub":"워크룸프레스","yr":2019,"계열":["공학"],"교과":[],"전공":[]},{"nm":"기후 책","auth":"그레타 툰베리","pub":"김영사","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"기후변화와 에너지산업의 미래","auth":"에너지고위경영자과정 변화와 미래 포럼","pub":"아모르문디","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"김기사의 e-쉬운 전기","auth":"김명진","pub":"성안당","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"나는 플랜트 엔지니어입니다","auth":"박정호","pub":"플루토","yr":2020,"계열":["공학"],"교과":[],"전공":[]},{"nm":"내 코드가 그렇게 이상한가요?","auth":"센바 다이야","pub":"인사이트","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"다시 생각하는 원자력","auth":"어근선","pub":"엠아이디","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"데이터통신과 네트워킹","auth":"조성호","pub":"인피니티북스","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"도시는 왜 불평등한가","auth":"리처드 플로리다","pub":"매일경제신문사","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"로봇의 지배","auth":"마틴 포드","pub":"시크릿하우스","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"로켓의 과학적 원리와 구조","auth":"데이비드 베이커","pub":"하이픈","yr":2021,"계열":["공학"],"교과":[],"전공":["로봇공학"]},{"nm":"모터의 테크놀로지","auth":"김응채 외","pub":"HJ골든벨타임","yr":2018,"계열":["공학"],"교과":[],"전공":[]},{"nm":"무엇을 먹을 것인가","auth":"콜린 캠벨, 토마스 캠밸","pub":"열린과학","yr":2020,"계열":["공학"],"교과":[],"전공":[]},{"nm":"배터리의 미래","auth":"M. 스탠리 위팅엄 외","pub":"이음","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"사이버네틱스","auth":"노버트 위너","pub":"ITTA","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"생명과학, 공학을 만나다","auth":"유영제","pub":"나녹","yr":2019,"계열":["공학"],"교과":[],"전공":["생명"]},{"nm":"세계사를 바꾼 12가지 신소재","auth":" 사토 겐타로","pub":"북라이프","yr":2019,"계열":["공학"],"교과":[],"전공":[]},{"nm":"시간과 공간의 연결, 교통이야기","auth":"대한교통학회","pub":"씨아이알","yr":2018,"계열":["공학"],"교과":[],"전공":[]},{"nm":"신소재 이야기","auth":"김영근, 안진호","pub":"자유아카데미","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"어둠 속의 추적자들","auth":"앤디 그린버그","pub":"에이콘출판","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"언제나 파일럿","auth":"정인웅","pub":"루아크","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"에너지가 바꾼 세상","auth":"후루타치 고스케","pub":"에이지21","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"연금술개론","auth":"브라이언 코트노어","pub":"좋은글방","yr":2019,"계열":["공학"],"교과":[],"전공":[]},{"nm":"오늘날 우리는 컴퓨터라 부른다","auth":"마틴 데이비스","pub":"인사이트","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"올 댓 코스메틱","auth":"김동찬","pub":"이담북스","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"요즈음 건축","auth":"국형걸","pub":"효형출판","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"유체역학","auth":"Yunus A. Cengel 외","pub":" McGraw-Hill","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"음식의 영혼, 발효의 모든 것","auth":"샌더 엘릭스 카츠","pub":"글항아리","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"인공지능시대의 건축: 건축가들을 위한 AI 입문","auth":"Neil Leach","pub":"시공문화사","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"자연과 문명의 조화 토목공학","auth":"대한토목학회 출판위원회","pub":"KSCE PRESS","yr":2018,"계열":["공학"],"교과":[],"전공":[]},{"nm":"재생에너지와의 공존","auth":"안희민","pub":"크레파스북","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"처음 읽는 2차전지 이야기","auth":"시라이시 다쿠","pub":"플루토","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"최리노의 한 권으로 끝내는 반도체 이야기","auth":"최리노","pub":"양문","yr":2022,"계열":["공학"],"교과":[],"전공":["전기전자공학"]},{"nm":"플라잉","auth":"임재한","pub":"어크로스","yr":2023,"계열":["공학"],"교과":[],"전공":["기계공학"]},{"nm":"향수 A to Z","auth":"콜렉티프 네","pub":"미술문화","yr":2022,"계열":["공학"],"교과":[],"전공":[]},{"nm":"AI 2041","auth":"리카이푸, 천치우판","pub":"한빛비즈","yr":2023,"계열":["공학"],"교과":[],"전공":[]},{"nm":"AI는 인문학을 먹고 산다","auth":"한지우","pub":"미디어숲","yr":2021,"계열":["공학"],"교과":[],"전공":[]},{"nm":"10대를 위한 의학을 이끈 결정적 질문","auth":"예병일","pub":"다른","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"거의 모든 안경의 역사","auth":"트래비스 엘버러","pub":"유유","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"그들만의 치아 관리법","auth":"이수진","pub":"북스고","yr":2020,"계열":["의약"],"교과":[],"전공":[]},{"nm":"나는 간호사입니다","auth":"천정은","pub":"마음세상","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"나는 공중보건의사입니다","auth":"김경중","pub":"행성B","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"나는 날마다 성장하는 물리치료사입니다","auth":"안병택","pub":"푸른들녘","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"나는 보건교사입니다","auth":"나애정","pub":"생각의빛","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"나는 치과위생사로 살기로 했다","auth":"허소윤","pub":"나비의활주로","yr":2018,"계열":["의약"],"교과":[],"전공":[]},{"nm":"나를 위한 미술치료","auth":"정은주","pub":"학지사","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"나의 직업은 치과기공사","auth":"이푸름","pub":"설렘","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"난생처음 응급구조","auth":"이태양","pub":"군자출판사","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"내 안경이 왜 이래","auth":"최병무","pub":"라온북","yr":2019,"계열":["의약"],"교과":[],"전공":[]},{"nm":"동물복지 수의사의 동물 따라 세계 여행","auth":"양효진","pub":"책공장더불어","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"디지털 헬스케어: 의료의 미래","auth":"최윤섭","pub":"클라우드나인","yr":2020,"계열":["의약"],"교과":[],"전공":[]},{"nm":"만화로 보는 수의사의 세계","auth":"수의사 기역","pub":"한빛비즈","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"물리치료사는 이렇게 말한다","auth":"최명원","pub":"청년의사","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"뮤지엄 미술치료","auth":"미트라 레이하니 가딤 외","pub":"안그라픽스","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"방사선과 원소","auth":"정완상","pub":"성림원북스","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"방사선으로 치료할 수 있는 7가지 암","auth":"임채홍","pub":"중앙생활사","yr":2019,"계열":["의약"],"교과":[],"전공":[]},{"nm":"병원에서 언어재활사로 살아남기","auth":"강영애 외","pub":"충남대학교 출판문화원","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"부모코칭 언어치료 가이드북","auth":"조여진, 박석원","pub":"휴먼북스","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"생명과학, 바이오테크로 날개 달다","auth":"김응빈","pub":"한국문학사","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"술, 질병, 전쟁: 미생물이 만든 역사 ","auth":"김응빈","pub":"교보문고","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"알면 약 모르면 독","auth":"김태희 외","pub":"생각비행","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"약은 우리 몸에 어떤 작용을 하는가","auth":"야자와 사이언스오피스","pub":"전나무숲","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"언어치료사가 말하는 자폐, ADHD 부모상담서","auth":"이명은","pub":"율도국","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"왜 누구는 오래 살고 누구는 일찍 죽을까","auth":"손인철, 백성호","pub":"미류책방","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"의학의 대가들","auth":"앤드루 램","pub":"상상스퀘어","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"인수공통 모든 전염병의 열쇠","auth":"데이비드 콰먼","pub":"꿈꿀자유","yr":2022,"계열":["의약"],"교과":["과학"],"전공":[]},{"nm":"일상을 바꾼 14가지 약 이야기","auth":"송은호","pub":"카시오페아","yr":2020,"계열":["의약"],"교과":[],"전공":[]},{"nm":"잠 못들 정도로 재미있는 이야기: 인체의 신비","auth":"오기노 다카시","pub":"성안당","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"정신건강을 위해 작업치료를 더하다","auth":"김영욱 외","pub":"마음세상","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"좋은 약, 나쁜 약, 이상한 약","auth":"박성규","pub":"나무를심는사람들","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"진료실에 숨은 의학의 역사","auth":"박지욱","pub":"휴머니스트","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"청소년 생활습관의학 안내서","auth":"베스 프레이츠 외","pub":"대한생활습관의학교육원","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"출동 중인 119구급대원입니다","auth":"윤현정","pub":"알에이치코리아","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"치과위생사로 살아가는 법","auth":"최유리, 박성희","pub":"메소드","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"프셉마음: 혈액검사 해석 및 간호편","auth":"이재왕, 김지희","pub":"드림널스","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"학교에는 작업치료가 필요합니다","auth":"나카마 치호","pub":"케렌시아","yr":2023,"계열":["의약"],"교과":[],"전공":[]},{"nm":"한의대로 가는 길","auth":"윤소정","pub":"흔들의자","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"한의원 밖으로 나간 한의사들","auth":"대만드","pub":"메디스트림","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"현대 의료커뮤니케이션","auth":"안상윤 외","pub":"보문각","yr":2022,"계열":["의약"],"교과":[],"전공":[]},{"nm":"호주물리치료사의 13가지 체형교정법","auth":"라이프에이드 연구소","pub":"용감한북스","yr":2021,"계열":["의약"],"교과":[],"전공":[]},{"nm":"5퍼센트 법칙","auth":"조태룡, 강승문","pub":"페이퍼로드","yr":2018,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"그래픽디자인이 처음이라면","auth":"김나운, 강현주","pub":"미진사","yr":2020,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"나는 스포츠로 창업을 꿈꾼다","auth":"윤거일, 양은희","pub":"국일미디어","yr":2018,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"내 곁에 미술","auth":"안동선","pub":"모요사","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"내 일기장 속 영화음악","auth":"김원중","pub":"꿈공장플러스","yr":2021,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"디스 이즈 어 뮤지컬","auth":"최지이","pub":"라곰","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"문학과 음악이 이야기한다","auth":"오에 겐자부로, 오자와 세이지","pub":"포노","yr":2018,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"방구석 뮤지컬","auth":"이서희","pub":"리텍콘텐츠","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"버려지는 디자인 통과되는 디자인: 웹&앱 디자인","auth":"신승희","pub":"길벗","yr":2019,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"사실은 이것도 디자인입니다","auth":"김성연","pub":"한빛미디어","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"사용자 중심 디자인을 위한 인간공학","auth":"윤명환 외","pub":"생능출판","yr":2021,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"사진적 성장을 위한 사진 강의 노트","auth":"김원섭","pub":"푸른세상","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"생활예술","auth":"강윤주 외","pub":"살림","yr":2017,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"성악을 알면 노래가 쉽다","auth":"김정현","pub":"한국경제신문","yr":2021,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"수학을 품은 야구공","auth":"고동현 외","pub":"영진닷컴","yr":2019,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"스포츠 리터러시","auth":"최의창","pub":"레인보우북스","yr":2018,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"스포츠 에이전트, 천사인가 악마인가?","auth":"박성배","pub":"인물과사상사","yr":2017,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"스포츠 커뮤니케이션 인사이트","auth":"김기한 외","pub":"한울아카데미","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"스포츠 트레이너 어떻게 되었을까","auth":"이가은","pub":"캠퍼스멘토","yr":2020,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"스포츠도 인공지능이다","auth":"김명락","pub":"미문사","yr":2021,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"스포츠마케팅 쪼개기 2020","auth":"이승용","pub":"북마크","yr":2019,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"심리음향학","auth":"오세진","pub":"수문사","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"연극에서 감정은 어떻게 작용하는가","auth":"리처트 코트니","pub":"박이정","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"영화교육과 영화 리터러시","auth":"이아람찬","pub":"아모르문디","yr":2021,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"우리가 몰랐던 우리 음악 이야기","auth":"박소영","pub":"구름서재","yr":2018,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"인공지능이 스포츠 심판이라면","auth":"스포츠문화연구소","pub":"다른","yr":2020,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"인문학으로 읽는 국악이야기","auth":"하응백","pub":"휴먼앤북스","yr":2020,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"일본 애니메이션의 크리에이터들","auth":"박기령","pub":"이담북스","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"장애학생의 체육을 위한 유니버설 디자인","auth":"Lauren J. Lieberman","pub":"레인보우북스","yr":2020,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"재즈의 계절","auth":"김민주","pub":"북스톤","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"젊은 예술가에게","auth":"기돈 크레머","pub":"포노","yr":2017,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"진화하는 발레 클래스","auth":"정옥희","pub":"플로어웍스","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"코드진행 레시피","auth":"사이토 오사무","pub":"서울음악출판사","yr":2020,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"타이포그래피 천일야화","auth":"원유홍 외","pub":"안그라픽스","yr":2019,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"패션 디자이너, 미래가 찬란한 너에게","auth":"박민지","pub":"크루","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"패션, 색을 입다","auth":"캐롤라인 영","pub":"리드리드출판","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"피나 바우쉬","auth":"마리온 마이어","pub":"을유문화사","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"한 권으로 읽는 국제 스포츠 이야기","auth":"유승민 외","pub":"가나출판사","yr":2021,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"한복 짓는 시간","auth":"이정수","pub":"이담북스","yr":2019,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"화가가 사랑한 바다","auth":"정우철","pub":"오후의서재","yr":2023,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"Jazz It Up!","auth":"남무성","pub":"서해문집","yr":2018,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"K-기악과 실크로드","auth":"구중회","pub":"한국민속극박물관","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"MIT 음악수업","auth":"스가노 에리코","pub":"현익출판","yr":2022,"계열":["예체능"],"교과":[],"전공":[]},{"nm":"10대와 통하는 기후 정의 이야기","auth":"권희중, 신승철","pub":"철수와영희","yr":2021,"계열":["교육"],"교과":[],"전공":[]},{"nm":"10대와 통하는 스포츠 이야기","auth":"탁민혁, 김윤진","pub":"철수와영희","yr":2019,"계열":["교육"],"교과":[],"전공":[]},{"nm":"곽재식의 유령 잡는 화학자","auth":"곽재식","pub":"김영사","yr":2022,"계열":["교육"],"교과":[],"전공":["화학공학"]},{"nm":"괜찮아, 과학이야","auth":"임소정","pub":"필름","yr":2022,"계열":["교육"],"교과":[],"전공":[]},{"nm":"교사의 시선","auth":"김태현","pub":"교육과실천","yr":2020,"계열":["교육"],"교과":[],"전공":[]},{"nm":"그래서 우리는 음악을 듣는다","auth":"히사이시 조, 요로 다케시","pub":"현익출판","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"기후의 힘","auth":"박정재","pub":"바다출판사","yr":2021,"계열":["교육"],"교과":[],"전공":[]},{"nm":"나노화학","auth":"장홍제","pub":"휴머니스트","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"내 장은 왜 우울할까","auth":"윌리엄 데이비스","pub":"북트리거","yr":2023,"계열":["교육"],"교과":[],"전공":["약학"]},{"nm":"넷플릭스 세계사","auth":"오애리, 이재덕","pub":"푸른숲","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"노 휴먼스 랜드","auth":"김정","pub":"창비","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"똑똑! 정치 클래스","auth":"이형석","pub":"북트리거","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"만일 물리학으로 세상을 볼 수 있다면","auth":"정창욱","pub":"콘텍트","yr":2023,"계열":["교육"],"교과":[],"전공":["기계공학"]},{"nm":"메타버스","auth":"김상균","pub":"플랜비디자인","yr":2020,"계열":["교육"],"교과":[],"전공":[]},{"nm":"미끄러지는 말들","auth":"백승주","pub":"타인의사유","yr":2022,"계열":["교육"],"교과":[],"전공":[]},{"nm":"미디어 리터러시 쫌 아는 10대","auth":"금준경","pub":"풀빛","yr":2020,"계열":["교육"],"교과":[],"전공":[]},{"nm":"미적분의 쓸모","auth":"한화택","pub":"더퀘스트","yr":2022,"계열":["교육"],"교과":[],"전공":[]},{"nm":"불안을 이기는 철학","auth":"브리지드 딜레이니","pub":"더퀘스트","yr":2022,"계열":["교육"],"교과":[],"전공":[]},{"nm":"사계절 기억책","auth":"최원형","pub":"블랙피쉬","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"사진, 삶과 지리를 말하다","auth":"전국지리교사모임","pub":"푸른길","yr":2021,"계열":["교육"],"교과":[],"전공":[]},{"nm":"선생님, 오늘 체육 뭐해요?","auth":"성기백","pub":"학토재","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"세상에서 수학이 사라진다면","auth":"매트 파커","pub":"다산사이언스","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"세포부터 나일까? 언제부터 나일까?","auth":"이고은","pub":"창비","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"아름다운 혁명가 체 게바라","auth":"박영욱","pub":"자음과모음","yr":2017,"계열":["교육"],"교과":[],"전공":[]},{"nm":"아이가 사라지는 세상","auth":"조영태 외","pub":"김영사","yr":2019,"계열":["교육"],"교과":[],"전공":[]},{"nm":"안녕, 지구의 과학","auth":"소영무","pub":"에이도스","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"언어라는 세계","auth":"석주연","pub":"곰출판","yr":2022,"계열":["교육"],"교과":[],"전공":[]},{"nm":"언택트 교육의 미래","auth":"저스틴 라이시","pub":"문예출판사","yr":2021,"계열":["교육"],"교과":[],"전공":[]},{"nm":"열여덟을 위한 세계 혁명사","auth":"오준호","pub":"알렙","yr":2016,"계열":["교육"],"교과":[],"전공":[]},{"nm":"예술의 사회학적 읽기","auth":"최샛별, 김수정","pub":"동녘","yr":2022,"계열":["교육"],"교과":[],"전공":[]},{"nm":"왜요, 그 뉴스가 어때서요?","auth":"김청연","pub":"동녘","yr":2021,"계열":["교육"],"교과":[],"전공":[]},{"nm":"우아한 분자","auth":"장피에르 소바주","pub":"에코리브르","yr":2023,"계열":["교육"],"교과":[],"전공":["화학공학"]},{"nm":"우주에서 전합니다, 당신의 동료로부터","auth":"노구치 소이치","pub":"알에이치코리아","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"우주탐사의 물리학","auth":"윤복원","pub":"동아시아","yr":2023,"계열":["교육"],"교과":[],"전공":["기계공학"]},{"nm":"인간을 탐구하는 수업","auth":"사토 지에","pub":"다산북스","yr":2019,"계열":["교육"],"교과":[],"전공":[]},{"nm":"인간의 교육","auth":"프리드리히 프뢰벨","pub":"지식을만드는지식","yr":2015,"계열":["교육"],"교과":[],"전공":[]},{"nm":"젊은 교사에게 보내는 편지","auth":"조너선 코졸","pub":"문예출판사","yr":2008,"계열":["교육"],"교과":[],"전공":[]},{"nm":"지리 덕후가 떠먹여주는 풀코스 세계 지리","auth":"서지선","pub":"크루","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"지혜로운 교사는 어떻게 말하는가","auth":"칙 무어만, 낸시 웨버","pub":"한문화","yr":2013,"계열":["교육"],"교과":[],"전공":[]},{"nm":"창조적 인간으로 살아가기","auth":"최광진","pub":"현암사","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"책 제대로 읽는 법","auth":"정석현","pub":"씽크스마트","yr":2023,"계열":["교육"],"교과":[],"전공":[]},{"nm":"최고의 교육","auth":"로베르타 골린코프, 캐시 허시-파섹","pub":"예문아카이브 ","yr":2018,"계열":["교육"],"교과":[],"전공":[]},{"nm":"클래식 음악, 뭔데 이렇게 쉬워?","auth":"마카가와 유스케","pub":"리듬문고","yr":2021,"계열":["교육"],"교과":[],"전공":[]},{"nm":"82년생 김지영","auth":"조남주","pub":"민음사","yr":2016,"계열":[],"교과":["국어"],"전공":[]},{"nm":"감옥으로부터의 사색","auth":"신영복","pub":"돌베개","yr":2018,"계열":[],"교과":["국어"],"전공":[]},{"nm":"개미","auth":"베르나르 베르베르","pub":"열린책들","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"고향","auth":"이기영","pub":"글누림","yr":2007,"계열":[],"교과":["국어"],"전공":[]},{"nm":"광장/구운몽","auth":"최인훈","pub":"문학과지성사","yr":2014,"계열":[],"교과":["국어"],"전공":[]},{"nm":"구운몽","auth":"김민중","pub":"민음사","yr":2009,"계열":[],"교과":["국어"],"전공":[]},{"nm":"그 많던 싱아는 누가 다 먹었을까","auth":"박완서","pub":"웅진지식하우스","yr":2021,"계열":[],"교과":["국어"],"전공":[]},{"nm":"그리고 아무 말도 하지 않았다","auth":"하인리히 뵐","pub":"열린책들","yr":2011,"계열":[],"교과":["국어"],"전공":[]},{"nm":"금오신화","auth":"김시습","pub":"민음사","yr":2009,"계열":[],"교과":["국어"],"전공":[]},{"nm":"난장이가 쏘아올린 작은 공","auth":"조세희 외","pub":"가람기획","yr":2020,"계열":[],"교과":["국어"],"전공":[]},{"nm":"다시, 시로 읽는 세상","auth":"김용찬","pub":"휴머니스트","yr":2021,"계열":[],"교과":["국어"],"전공":[]},{"nm":"당신들의 천국","auth":"이청준","pub":"문학과지성사","yr":2012,"계열":[],"교과":["국어"],"전공":[]},{"nm":"대한민국의 시험","auth":"이혜정","pub":"다산4.0","yr":2017,"계열":[],"교과":["국어"],"전공":[]},{"nm":"말들의 풍경","auth":"고종석","pub":"개마고원","yr":2012,"계열":[],"교과":["국어"],"전공":[]},{"nm":"말의 품격","auth":"이기주","pub":"황소북스","yr":2017,"계열":[],"교과":["국어"],"전공":[]},{"nm":"모파상 단편선","auth":"기 드 모파상","pub":"열린책들","yr":2022,"계열":[],"교과":["국어"],"전공":[]},{"nm":"무정","auth":"이광수","pub":"민음사","yr":2010,"계열":[],"교과":["국어"],"전공":[]},{"nm":"무진기행","auth":"김승옥","pub":"민음사","yr":2007,"계열":[],"교과":["국어"],"전공":[]},{"nm":"문학의 숲을 거닐다","auth":"장영희","pub":"샘터","yr":2022,"계열":[],"교과":["국어"],"전공":[]},{"nm":"미움받을 용기","auth":"기시미 이치로, 고가 후미타케","pub":"인플루엔셜","yr":2022,"계열":[],"교과":["국어"],"전공":[]},{"nm":"바리데기","auth":"황석영","pub":"창비","yr":2007,"계열":[],"교과":["국어"],"전공":[]},{"nm":"백범일지","auth":"김구","pub":"범우","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"백석 전 시집: 나와 나타샤와 흰 당나귀","auth":"백석","pub":"스타북스","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"밸런스","auth":"이인석","pub":"포르체","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"변신·시골의사","auth":"프란츠 카프카","pub":"민음사","yr":2009,"계열":[],"교과":["국어"],"전공":[]},{"nm":"봄봄 동백꽃","auth":"김유정","pub":"푸른책들","yr":2017,"계열":[],"교과":["국어"],"전공":[]},{"nm":"빌둥에서 배운다","auth":"레네 레이첼 안데르센","pub":"성균관대학교출판부","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"삼대","auth":"염상섭","pub":"새움","yr":2016,"계열":[],"교과":["국어"],"전공":[]},{"nm":"서편제","auth":"이청준","pub":"문학과지성사","yr":2013,"계열":[],"교과":["국어"],"전공":[]},{"nm":"선량한 차별주의자","auth":"김지혜","pub":"창비","yr":2019,"계열":[],"교과":["국어","사회"],"전공":[]},{"nm":"숨결이 바람 될 때","auth":"폴 칼라니티","pub":"흐름출판","yr":2016,"계열":[],"교과":["국어"],"전공":["의학_의예"]},{"nm":"언어의 온도","auth":"이기주","pub":"말글터","yr":2016,"계열":[],"교과":["국어"],"전공":[]},{"nm":"역마","auth":"김동리","pub":"커뮤니케이션북스","yr":2012,"계열":[],"교과":["국어"],"전공":[]},{"nm":"죽은 시인의 사회","auth":"N.H 클라인바움","pub":"서교출판사","yr":2004,"계열":[],"교과":["국어"],"전공":[]},{"nm":"죽음 연습","auth":"이경신","pub":"동녘","yr":2016,"계열":[],"교과":["국어"],"전공":[]},{"nm":"창작자를 위한 챗GPT 저작권 가이드","auth":"정경민","pub":"포르체","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"천변풍경","auth":"박태원","pub":"문학과지성사","yr":2005,"계열":[],"교과":["국어"],"전공":[]},{"nm":"체호프 희곡선","auth":"안톤 파블로비치 체호프","pub":"을유문화사","yr":2012,"계열":[],"교과":["국어"],"전공":[]},{"nm":"초강달러 시대, 돈의 흐름","auth":"홍재화","pub":"포르체","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"춘향전","auth":"작자 미상","pub":"민음사","yr":2004,"계열":[],"교과":["국어"],"전공":[]},{"nm":"카인의 후예","auth":"황순원","pub":"현대문학","yr":2011,"계열":[],"교과":["국어"],"전공":[]},{"nm":"탁류","auth":"채만식","pub":"문학과지성사","yr":2014,"계열":[],"교과":["국어"],"전공":[]},{"nm":"태백산맥","auth":"조정래 ","pub":"해냄출판사","yr":2020,"계열":[],"교과":["국어"],"전공":[]},{"nm":"토지","auth":"박경리","pub":"다산책방","yr":2023,"계열":[],"교과":["국어"],"전공":[]},{"nm":"페스트","auth":"알베르 카뮈","pub":"민음사","yr":2011,"계열":[],"교과":["국어"],"전공":[]},{"nm":"하노버에서 온 음악 편지","auth":"손열음","pub":"중앙북스","yr":2015,"계열":[],"교과":["국어"],"전공":[]},{"nm":"하늘과 바람과 별과 시","auth":"윤동주","pub":"스타북스","yr":2022,"계열":[],"교과":["국어"],"전공":[]},{"nm":"혼불","auth":"최명희","pub":"매안","yr":2010,"계열":[],"교과":["국어"],"전공":[]},{"nm":"홍길동전","auth":"허균","pub":"민음사","yr":2009,"계열":[],"교과":["국어"],"전공":[]},{"nm":"휴머니멀","auth":"김현기","pub":"포르체","yr":2020,"계열":[],"교과":["국어"],"전공":[]},{"nm":"1984","auth":"조지 오웰","pub":"소담출판사","yr":2021,"계열":[],"교과":["영어"],"전공":[]},{"nm":"감시와 처벌","auth":"미셸 푸코","pub":"나남","yr":2020,"계열":[],"교과":["영어"],"전공":[]},{"nm":"고도를 기다리며","auth":"사무엘 베케트","pub":"민음사","yr":2012,"계열":[],"교과":["영어"],"전공":[]},{"nm":"노트르담 드 파리","auth":"빅토르 위고","pub":"구름서재 ","yr":2022,"계열":[],"교과":["영어"],"전공":[]},{"nm":"눈먼 자들의 도시","auth":"주제 사라마구","pub":"해냄출판사","yr":2022,"계열":[],"교과":["영어"],"전공":[]},{"nm":"단테의 신곡","auth":"알리기에리 단테","pub":"황금부엉이","yr":2016,"계열":[],"교과":["영어"],"전공":[]},{"nm":"데미안","auth":"헤르만 헤세","pub":"더스토리","yr":2023,"계열":[],"교과":["영어"],"전공":[]},{"nm":"돈키호테","auth":"미겔 데 세르반테스 사아베드라","pub":"열린책들","yr":2014,"계열":[],"교과":["영어"],"전공":[]},{"nm":"동물농장","auth":"조지 오웰","pub":"스타북스 ","yr":2020,"계열":[],"교과":["영어"],"전공":[]},{"nm":"로미오와 줄리엣","auth":"윌리엄 셰익스피어","pub":"열린책들","yr":2020,"계열":[],"교과":["영어"],"전공":[]},{"nm":"마음은 어떻게 작동하는가","auth":"스티븐 핑커","pub":"동녘사이언스","yr":2007,"계열":[],"교과":["영어"],"전공":[]},{"nm":"맥베스","auth":"윌리엄 셰익스피어","pub":"민음사","yr":2004,"계열":[],"교과":["영어"],"전공":[]},{"nm":"멋진 신세계","auth":"올더스 헉슬리","pub":"소담출판사","yr":2015,"계열":[],"교과":["영어"],"전공":[]},{"nm":"모비 딕","auth":"허먼 멜빌","pub":"현대지성 ","yr":2022,"계열":[],"교과":["영어"],"전공":[]},{"nm":"베니스의 상인","auth":"윌리엄 셰익스피어","pub":"민음사 ","yr":2010,"계열":[],"교과":["영어"],"전공":[]},{"nm":"사랑의 기술","auth":"에리히 프롬","pub":"문예출판사 ","yr":2019,"계열":[],"교과":["영어"],"전공":[]},{"nm":"설국","auth":"가와바타 야스나리","pub":"민음사 ","yr":2009,"계열":[],"교과":["영어"],"전공":[]},{"nm":"소유냐 존재냐","auth":"에리히 프롬","pub":"까치","yr":2020,"계열":[],"교과":["영어"],"전공":[]},{"nm":"소포클레스의 비극","auth":"소포클레스","pub":"숲 ","yr":2008,"계열":[],"교과":["영어"],"전공":[]},{"nm":"수레바퀴 아래서","auth":"헤르만 헤세","pub":"더스토리 ","yr":2017,"계열":[],"교과":["영어"],"전공":[]},{"nm":"쌤영어, 영어는 한마디로","auth":"윤상훈","pub":"포르체","yr":2023,"계열":[],"교과":["영어"],"전공":[]},{"nm":"앵무새 죽이기","auth":"하퍼 리","pub":"열린책들","yr":2015,"계열":[],"교과":["영어"],"전공":[]},{"nm":"어린 왕자","auth":"앙투안 드 생텍쥐페리","pub":"리나북스","yr":2021,"계열":[],"교과":["영어"],"전공":[]},{"nm":"에밀","auth":"장 자크 루소","pub":"책세상","yr":2021,"계열":[],"교과":["영어"],"전공":[]},{"nm":"연금술사","auth":"파울로 코엘료","pub":"문학동네 ","yr":2018,"계열":[],"교과":["영어"],"전공":[]},{"nm":"오디세이아","auth":"호메로스 ","pub":"살림","yr":2017,"계열":[],"교과":["영어"],"전공":[]},{"nm":"오만과 편견","auth":"제인 오스틴 ","pub":"시공사 ","yr":2016,"계열":[],"교과":["영어"],"전공":[]},{"nm":"오이디푸스왕 ","auth":"소포클레스","pub":"민음사","yr":2009,"계열":[],"교과":["영어"],"전공":[]},{"nm":"올리버 트위스트","auth":"찰스 디킨스","pub":"시공사 ","yr":2020,"계열":[],"교과":["영어"],"전공":[]},{"nm":"월든","auth":"헨리 데이빗 소로우","pub":"은행나무","yr":2011,"계열":[],"교과":["영어"],"전공":[]},{"nm":"위대한 설계","auth":"스티븐 호킹 외","pub":"까치","yr":2010,"계열":[],"교과":["영어"],"전공":[]},{"nm":"위대한 유산","auth":"찰스 디킨스","pub":"열린책들","yr":2014,"계열":[],"교과":["영어"],"전공":[]},{"nm":"이기적 유전자","auth":"리처드 도킨스","pub":"을유문화사","yr":2023,"계열":[],"교과":["영어"],"전공":[]},{"nm":"이방인","auth":"알베르 카뮈","pub":"현대지성 ","yr":2023,"계열":[],"교과":["영어"],"전공":[]},{"nm":"인간의 조건","auth":"한나 아렌트 ","pub":"한길사 ","yr":2019,"계열":[],"교과":["영어"],"전공":[]},{"nm":"일리아스","auth":"호메로스","pub":"숲","yr":2015,"계열":[],"교과":["영어"],"전공":[]},{"nm":"자기 앞의 생","auth":"에밀 아자르","pub":"문학동네 ","yr":2013,"계열":[],"교과":["영어"],"전공":[]},{"nm":"주홍글씨","auth":"너새니얼 호손","pub":"문예출판사","yr":2004,"계열":[],"교과":["영어"],"전공":[]},{"nm":"챗GPT 활용 영어 공부","auth":"윤근식","pub":"포르체","yr":2023,"계열":[],"교과":["영어"],"전공":[]},{"nm":"파리대왕","auth":"윌리엄 골딩 ","pub":"민음사 ","yr":2000,"계열":[],"교과":["영어"],"전공":[]},{"nm":"파우스트","auth":"요한 볼프강 폰 괴테","pub":"길","yr":2019,"계열":[],"교과":["영어"],"전공":[]},{"nm":"팩트풀니스","auth":"한스 로슬링 외","pub":"김영사","yr":2019,"계열":[],"교과":["영어"],"전공":[]},{"nm":"하멜 표류기","auth":"헨드릭 하멜","pub":"스타북스 ","yr":2020,"계열":[],"교과":["영어"],"전공":[]},{"nm":"햄릿","auth":"윌리엄 셰익스피어","pub":"민음사 ","yr":2009,"계열":[],"교과":["영어"],"전공":[]},{"nm":"허클베리 핀의 모험","auth":"마크 트웨인","pub":"민음사","yr":2009,"계열":[],"교과":["영어"],"전공":[]},{"nm":"호밀밭의 파수꾼","auth":"J.D. 샐린저","pub":"민음사 ","yr":2023,"계열":[],"교과":["영어"],"전공":[]},{"nm":"황무지","auth":"T.S. 엘리엇","pub":"민음사","yr":2017,"계열":[],"교과":["영어"],"전공":[]},{"nm":"희망의 밥상","auth":"제인 구달","pub":"사이언스북스","yr":2014,"계열":[],"교과":["영어"],"전공":[]},{"nm":"Flipped","auth":"웬들린 밴 드라닌","pub":"Ember Enterprises ","yr":2003,"계열":[],"교과":["영어"],"전공":[]},{"nm":"Hope for the Flowers","auth":"트리나 폴러스","pub":"Paulist Press","yr":1973,"계열":[],"교과":["영어"],"전공":[]},{"nm":"교실 밖 수학여행","auth":"김선화, 여태경","pub":"사계절","yr":2007,"계열":[],"교과":["수학"],"전공":[]},{"nm":"길 위의 수학자","auth":"릴리언 R. 리버","pub":"궁리","yr":2016,"계열":[],"교과":["수학"],"전공":[]},{"nm":"나는 수학으로 세상을 읽는다","auth":"롭 이스터웨이","pub":"반니","yr":2020,"계열":[],"교과":["수학"],"전공":[]},{"nm":"넘버스","auth":"키스 테블린, 게리 로든","pub":"바다출판사","yr":2023,"계열":[],"교과":["수학"],"전공":[]},{"nm":"다시, 수학이 필요한 순간","auth":"김민형","pub":"인플루엔셜","yr":2020,"계열":[],"교과":["수학"],"전공":[]},{"nm":"대량살상 수학무기","auth":"캐시 오닐","pub":"흐름출판","yr":2017,"계열":[],"교과":["수학"],"전공":[]},{"nm":"두근두근 수학 공감","auth":"권오남 외","pub":"해나무","yr":2013,"계열":[],"교과":["수학"],"전공":[]},{"nm":"문명, 수학의 필하모니","auth":"김홍종","pub":"효형출판","yr":2009,"계열":[],"교과":["수학"],"전공":[]},{"nm":"문명과 수학","auth":"EBS 〈문명과 수학〉 제작팀","pub":"민음인","yr":2014,"계열":[],"교과":["수학"],"전공":[]},{"nm":"미래의 수학자에게","auth":"이언 스튜어트","pub":"미래인","yr":2008,"계열":[],"교과":["수학"],"전공":[]},{"nm":"미술관에 간 수학자","auth":"이광연","pub":"어바웃어북","yr":2018,"계열":[],"교과":["수학"],"전공":[]},{"nm":"미적분으로 바라본 하루","auth":"오스카 E. 페르난데스","pub":"프리렉","yr":2015,"계열":[],"교과":["수학"],"전공":[]},{"nm":"박경미의 수학N","auth":"박경미","pub":"동아시아","yr":2016,"계열":[],"교과":["수학"],"전공":[]},{"nm":"박경미의 수학콘서트 플러스","auth":"박경미","pub":"동아시아","yr":2013,"계열":[],"교과":["수학"],"전공":[]},{"nm":"법정에 선 수학","auth":"레일라 슈넵스, 코랄리 콜메즈","pub":"아날로그","yr":2020,"계열":[],"교과":["수학"],"전공":[]},{"nm":"보이는 수학책","auth":"박만구","pub":"추수밭","yr":2022,"계열":[],"교과":["수학"],"전공":[]},{"nm":"색다른 수학의 발견","auth":"안정미 외","pub":"살림","yr":2018,"계열":[],"교과":["수학"],"전공":[]},{"nm":"생명의 수학","auth":"이언 스튜어트","pub":"사이언스북스","yr":2015,"계열":[],"교과":["수학"],"전공":[]},{"nm":"세계를 바꾼 17가지 방정식","auth":"이언 스튜어트","pub":"사이언스북스","yr":2016,"계열":[],"교과":["수학"],"전공":[]},{"nm":"세상을 바꾼 수학자들 이야기","auth":"이무현","pub":"교우","yr":2017,"계열":[],"교과":["수학"],"전공":[]},{"nm":"세상의 모든 수학","auth":"에르베 레닝","pub":"다산사이언스","yr":2020,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학 생각공작소","auth":"크리스티안 헤세","pub":"지브레인","yr":2021,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학, 세계사를 만나다","auth":"이광연","pub":"투비북스","yr":2017,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학, 인문으로 수를 읽다","auth":"이광연","pub":"한국문학사","yr":2014,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학은 암기다","auth":"김현정","pub":"한국경제신문","yr":2023,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학의 감각","auth":"박병하","pub":"행성B","yr":2018,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학의 눈으로 보면 다른 세상이 열린다","auth":"나동혁","pub":"지상의책","yr":2019,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학의 아름다움","auth":"우쥔","pub":"세종서적","yr":2019,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학의 언어로 세상을 본다면","auth":"오구리 히로시","pub":"바다출판사","yr":2017,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학의 원리 철학으로 캐다","auth":"김용운","pub":"상수리","yr":2017,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학자들","auth":"마이클 아티야 외","pub":"궁리","yr":2014,"계열":[],"교과":["수학"],"전공":[]},{"nm":"수학책을 탈출한 미적분","auth":"류치","pub":"동아엠앤비","yr":2020,"계열":[],"교과":["수학"],"전공":[]},{"nm":"어느 수학자의 변명","auth":"G. H. 하디","pub":"세시","yr":2016,"계열":[],"교과":["수학"],"전공":[]},{"nm":"오일러가 사랑한 수 e","auth":"엘리 마오","pub":"경문사","yr":2020,"계열":[],"교과":["수학"],"전공":[]},{"nm":"우리가 수학을 사랑한 이유","auth":"전혜진","pub":"지상의책","yr":2021,"계열":[],"교과":["수학"],"전공":[]},{"nm":"위험한 숫자들","auth":"사너 블라우","pub":"더퀘스트","yr":2022,"계열":[],"교과":["수학"],"전공":[]},{"nm":"이상한 수학책","auth":"벤 올린","pub":"북라이프","yr":2020,"계열":[],"교과":["수학"],"전공":[]},{"nm":"이토록 아름다운 수학이라면","auth":"최영기","pub":"21세기북스","yr":2019,"계열":[],"교과":["수학"],"전공":[]},{"nm":"일하는 수학","auth":"시노자키 나오코","pub":"타임북스","yr":2016,"계열":[],"교과":["수학"],"전공":[]},{"nm":"천재 수학자들의 영광과 좌절","auth":"후지와라 마사히코","pub":"사람과책","yr":2006,"계열":[],"교과":["수학"],"전공":[]},{"nm":"청소년을 위한 수학자 이야기","auth":"모리 쓰요시","pub":"살림Friends","yr":2015,"계열":[],"교과":["수학"],"전공":[]},{"nm":"카오스","auth":"제임스 글릭","pub":"동아시아","yr":2013,"계열":[],"교과":["수학"],"전공":[]},{"nm":"통계의 미학","auth":"최제호","pub":"동아시아","yr":2007,"계열":[],"교과":["수학"],"전공":[]},{"nm":"틀리지 않는 법","auth":"조던 엘렌버그","pub":"열린책들","yr":2016,"계열":[],"교과":["수학"],"전공":[]},{"nm":"페르마의 마지막 정리","auth":"사이먼 싱","pub":"영림카디널","yr":2022,"계열":[],"교과":["수학"],"전공":[]},{"nm":"피타고라스 생각 수업","auth":"이광연","pub":"유노라이프","yr":2023,"계열":[],"교과":["수학"],"전공":[]},{"nm":"학문의 즐거움","auth":"히로나카 헤이스케","pub":"김영사","yr":2013,"계열":[],"교과":["수학"],"전공":[]},{"nm":"X의 즐거움","auth":"스티븐 스트로가츠","pub":"웅진지식하우스","yr":2014,"계열":[],"교과":["수학"],"전공":[]},{"nm":"가족 각본","auth":"김지혜","pub":"창비","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"권력과 진보","auth":"대런 아세모글루, 사이먼 존슨","pub":"생각의힘","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"그들이 말하지 않는 23가지","auth":"장하준","pub":"부키","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"그래서 역사가 필요해","auth":"신동욱","pub":"포르체","yr":2021,"계열":[],"교과":["사회"],"전공":["역사"]},{"nm":"기후 리바이어던","auth":"조엘 웨인라이트, 제프 만","pub":"앨피","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"넛지 파이널 에디션","auth":"리처드 탈러, 캐스 선스타인","pub":"리더스북","yr":2022,"계열":[],"교과":["사회"],"전공":[]},{"nm":"노동에 대해 말하지 않는 것들","auth":"전혜원","pub":"서해문집","yr":2021,"계열":[],"교과":["사회"],"전공":[]},{"nm":"당신이 모르는 민주주의","auth":"마이클 샌델","pub":"와이즈베리","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"돈의 속성","auth":"김승호","pub":"스노우폭스북스","yr":2020,"계열":[],"교과":["사회"],"전공":[]},{"nm":"돈의 역사는 되풀이된다","auth":"홍춘욱","pub":"포르체","yr":2021,"계열":[],"교과":["사회"],"전공":[]},{"nm":"동물들의 위대한 법정","auth":"장 뤽 포르케","pub":"서해문집","yr":2022,"계열":[],"교과":["사회"],"전공":[]},{"nm":"두 번째 지구는 없다","auth":"타일러 라쉬","pub":"알에이치코리아","yr":2020,"계열":[],"교과":["사회"],"전공":[]},{"nm":"디지털 치료제","auth":"김선현","pub":"포르체","yr":2022,"계열":[],"교과":["사회"],"전공":[]},{"nm":"디지털 팩토리","auth":"모리츠 알텐리트","pub":"숨쉬는책공장","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"미디어의 이해","auth":"마셜 매클루언","pub":"커뮤니케이션북스","yr":2011,"계열":[],"교과":["사회"],"전공":[]},{"nm":"버추얼 휴먼","auth":"오제욱","pub":"포르체","yr":2022,"계열":[],"교과":["사회"],"전공":[]},{"nm":"법 짓는 마음","auth":"이보라","pub":"유유","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"법은 얼마나 정의로운가","auth":"폴커 키츠","pub":"한스미디어","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"붕괴하는 세계와 인구학","auth":"피터 자이한","pub":"김앤김북스","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"사다리 걷어차기","auth":"장하준","pub":"부키","yr":2020,"계열":[],"교과":["사회"],"전공":[]},{"nm":"선거로 읽는 한국 정치사","auth":"김현성","pub":"웅진지식하우스","yr":2021,"계열":[],"교과":["사회"],"전공":[]},{"nm":"소유의 종말","auth":"제러미 리프킨","pub":"민음사","yr":2020,"계열":[],"교과":["사회"],"전공":[]},{"nm":"어떤 양형의 이유","auth":"박주영","pub":"모로","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"언택트 비즈니스","auth":"박경수","pub":"포르체","yr":2020,"계열":[],"교과":["사회"],"전공":[]},{"nm":"왜 세계의 절반은 굶주리는가?","auth":"장 지글러","pub":"갈라파고스","yr":2016,"계열":[],"교과":["사회"],"전공":[]},{"nm":"우리가 살 수 없는 미래","auth":"마이클 해리스","pub":"어크로스","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"우리에게는 다른 데이터가 필요하다","auth":"김재연","pub":"세종서적","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"우리에게는 헌법이 있다","auth":"이효원","pub":"21세기북스","yr":2020,"계열":[],"교과":["사회"],"전공":[]},{"nm":"우발적 충돌","auth":"스티븐 로치","pub":"한국경제신문","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"위기의 역사","auth":"오건영","pub":"페이지2북스","yr":2023,"계열":[],"교과":["사회"],"전공":["경제"]},{"nm":"인간은 기계보다 특별할까?","auth":"인문브릿지연구소","pub":"갈라파고스","yr":2020,"계열":[],"교과":["사회"],"전공":[]},{"nm":"있지만 없는 아이들","auth":"은유","pub":"창비","yr":2021,"계열":[],"교과":["사회"],"전공":[]},{"nm":"장애시민 불복종","auth":"변재원","pub":"창비","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"저널리즘의 기본 원칙","auth":"빌 코바치, 톰 로젠스틸","pub":"한국언론진흥재단","yr":2021,"계열":[],"교과":["사회"],"전공":[]},{"nm":"정의란 무엇인가","auth":"마이클 샌델","pub":"와이즈베리","yr":2014,"계열":[],"교과":["사회"],"전공":[]},{"nm":"존중받지 못하는 아이들","auth":"박명금 외","pub":"서사원","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"좋아요는 어떻게 지구를 파괴하는가","auth":"기욤 피트롱","pub":"갈라파고스","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"죽은 경제학자의 살아있는 아이디어","auth":"토드 부크홀츠","pub":"김영사","yr":2023,"계열":[],"교과":["사회"],"전공":["경제"]},{"nm":"중국은 어떻게 실패하는가","auth":"마이클 베클리, 할 브랜즈","pub":"부키","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"지속 불가능한 불평등","auth":"뤼카 샹셀","pub":"니케북스","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"창업가의 답","auth":"성호철, 임경업","pub":"포르체","yr":2021,"계열":[],"교과":["사회"],"전공":[]},{"nm":"총, 선, 펜","auth":"린다 콜리","pub":"에코리브르","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"총 균 쇠","auth":"재레드 다이아몬드","pub":"김영사","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"커넥트 파워","auth":"박명규 외","pub":"포르체","yr":2019,"계열":[],"교과":["사회"],"전공":[]},{"nm":"펭귄과 리바이어던","auth":"요차이 벤클러","pub":"반비","yr":2013,"계열":[],"교과":["사회"],"전공":[]},{"nm":"플랫폼노믹스","auth":"윤상진","pub":"포르체","yr":2021,"계열":[],"교과":["사회"],"전공":["경제"]},{"nm":"한국인의 생각 2","auth":"강철구 외","pub":"푸른나무","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"AI 비즈니스 레볼루션","auth":"이진형","pub":"포르체","yr":2023,"계열":[],"교과":["사회"],"전공":[]},{"nm":"거의 모든 것의 역사","auth":"빌 브라이슨","pub":"까치","yr":2020,"계열":[],"교과":["과학"],"전공":[]},{"nm":"건축, 음악처럼 듣고 미술처럼 보다","auth":"서현","pub":"효형출판","yr":2014,"계열":[],"교과":["과학"],"전공":[]},{"nm":"경험은 어떻게 유전자에 새겨지는가","auth":"데이비드 무어","pub":"아몬드","yr":2023,"계열":[],"교과":["과학"],"전공":[]},{"nm":"공학이란 무엇인가","auth":"성풍현 외","pub":"살림Friends","yr":2013,"계열":[],"교과":["과학"],"전공":[]},{"nm":"과학으로 풀어보는 음악의 비밀","auth":"존 파웰","pub":"뮤진트리","yr":2022,"계열":[],"교과":["과학"],"전공":[]},{"nm":"과학은 논쟁이다","auth":"이강영 외","pub":"반니","yr":2021,"계열":[],"교과":["과학"],"전공":[]},{"nm":"과학의 미래 청소년이 묻고 과학자가 답하다","auth":"박승덕 외","pub":"자유로운상상","yr":2011,"계열":[],"교과":["과학"],"전공":[]},{"nm":"과학혁명의 구조","auth":"토머스 S. 쿤","pub":"까치","yr":2013,"계열":[],"교과":["과학"],"전공":[]},{"nm":"그림으로 보는 시간의 역사","auth":"스티븐 호킹","pub":"까치","yr":2021,"계열":[],"교과":["과학"],"전공":[]},{"nm":"기계 속의 악마","auth":"폴 데이비스","pub":"바다출판사","yr":2023,"계열":[],"교과":["과학"],"전공":[]},{"nm":"나노에 둘러싸인 하루","auth":"김문제, 송선경","pub":"살림Friends","yr":2010,"계열":[],"교과":["과학"],"전공":[]},{"nm":"나무를 심은 사람","auth":"장 지오노","pub":"두레","yr":2018,"계열":[],"교과":["과학"],"전공":[]},{"nm":"노화 공부","auth":"이덕철","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":["과학"],"전공":[]},{"nm":"눈먼 시계공","auth":"리처드 도킨스","pub":"사이언스북스","yr":2004,"계열":[],"교과":["과학"],"전공":[]},{"nm":"디지털 포트리스 1","auth":"댄 브라운","pub":"문학수첩","yr":2010,"계열":[],"교과":["과학"],"전공":[]},{"nm":"링크","auth":"A. L. 바라바시","pub":"동아시아","yr":2002,"계열":[],"교과":["과학"],"전공":[]},{"nm":"만화로 쉽게 배우는 전자회로","auth":"다나카 켄이치","pub":"성안당","yr":2019,"계열":[],"교과":["과학"],"전공":[]},{"nm":"물의 자연사","auth":"앨리스 아웃워터","pub":"예지","yr":2010,"계열":[],"교과":["과학"],"전공":[]},{"nm":"미래에서 온 남자 폰 노이만","auth":"아난요 바타차리야","pub":"웅진지식하우스","yr":2023,"계열":[],"교과":["과학"],"전공":[]},{"nm":"미술관에 간 화학자","auth":"전창림","pub":"어바웃어북","yr":2013,"계열":[],"교과":["과학"],"전공":[]},{"nm":"바이오테크 시대","auth":"제러미 리프킨","pub":"민음사","yr":2020,"계열":[],"교과":["과학"],"전공":["생명"]},{"nm":"부분과 전체","auth":"베르너 하이젠베르크","pub":"서커스","yr":2023,"계열":[],"교과":["과학"],"전공":[]},{"nm":"상상 오디세이","auth":"최재천 외","pub":"다산북스","yr":2009,"계열":[],"교과":["과학"],"전공":[]},{"nm":"새로운 약은 어떻게 창조되나","auth":"교토대학대학원 약학연구과","pub":"서울대학교출판문화원","yr":2012,"계열":[],"교과":["과학"],"전공":[]},{"nm":"생명설계도, 게놈","auth":"매트 리들리","pub":"반니","yr":2016,"계열":[],"교과":["과학"],"전공":[]},{"nm":"세상을 바꾼 과학 이야기","auth":"권기균","pub":"종이책","yr":2021,"계열":[],"교과":["과학"],"전공":["기계공학"]},{"nm":"소탐대실","auth":"JTBC 소탐대실 제작진","pub":"포르체","yr":2023,"계열":[],"교과":["과학"],"전공":[]},{"nm":"시크릿 스페이스","auth":"서울과학교사모임","pub":"어바웃어북","yr":2017,"계열":[],"교과":["과학"],"전공":[]},{"nm":"신약의 탄생","auth":"윤태진","pub":"바다출판사","yr":2020,"계열":[],"교과":["과학"],"전공":["약학"]},{"nm":"엔트로피","auth":"제러미 리프킨","pub":"세종연구원","yr":2015,"계열":[],"교과":["과학"],"전공":[]},{"nm":"엘러건트 유니버스","auth":"브라이언 그린","pub":"승산","yr":2022,"계열":[],"교과":["과학"],"전공":[]},{"nm":"우주미션 이야기","auth":"황정아","pub":"플루토","yr":2022,"계열":[],"교과":["과학"],"전공":["기계공학"]},{"nm":"위대하고 위험한 약 이야기","auth":"정진호","pub":"푸른숲","yr":2017,"계열":[],"교과":["과학"],"전공":["약학"]},{"nm":"의사와 수의사가 만나다","auth":"바버라 내터슨 호러위츠, 캐스린 바워스","pub":"모멘토","yr":2017,"계열":[],"교과":["과학"],"전공":["의학_수의예"]},{"nm":"이기고 싶으면 스포츠 과학","auth":"제니퍼 스완슨","pub":"다른","yr":2022,"계열":[],"교과":["과학"],"전공":[]},{"nm":"입속에서 시작하는 미생물 이야기","auth":"김혜성","pub":"파라북스","yr":2018,"계열":[],"교과":["과학"],"전공":[]},{"nm":"재밌어서 밤새읽는 화학 이야기","auth":"사마키 다케오","pub":"더숲","yr":2013,"계열":[],"교과":["과학"],"전공":[]},{"nm":"정재승의 과학콘서트","auth":"정재승","pub":"어크로스","yr":2020,"계열":[],"교과":["과학"],"전공":[]},{"nm":"종의 기원","auth":"찰스 다윈","pub":"사이언스북스","yr":2019,"계열":[],"교과":["과학"],"전공":[]},{"nm":"죽음의 밥상","auth":"피터 싱어, 짐 메이슨","pub":"산책자","yr":2008,"계열":[],"교과":["과학"],"전공":[]},{"nm":"치과의사는 입만 진료하지 않는다","auth":"아이다 요시테루","pub":"정다와","yr":2016,"계열":[],"교과":["과학"],"전공":["의학_치의예"]},{"nm":"침묵의 봄","auth":"레이첼 카슨","pub":"에코리브르","yr":2011,"계열":[],"교과":["과학"],"전공":[]},{"nm":"코스모스","auth":"칼 세이건","pub":"사이언스북스","yr":2010,"계열":[],"교과":["과학"],"전공":[]},{"nm":"파인만 씨, 농담도 잘하시네! 1","auth":"리처드 파인만","pub":"사이언스북스","yr":2000,"계열":[],"교과":["과학"],"전공":[]},{"nm":"팬데믹","auth":"홍윤철","pub":"포르체","yr":2020,"계열":[],"교과":["과학"],"전공":[]},{"nm":"하리하라의 바이오 사이언스","auth":"이은희","pub":"살림Friends","yr":2009,"계열":[],"교과":["과학"],"전공":[]},{"nm":"호모 커먼스","auth":"홍윤철","pub":"포르체","yr":2022,"계열":[],"교과":["과학"],"전공":[]},{"nm":"화학으로 이루어진 세상","auth":"K. 메데페셀헤르만 외 ","pub":"에코리브르","yr":2007,"계열":[],"교과":["과학"],"전공":[]},{"nm":"IT 삼국지","auth":"김정남","pub":"e비즈북스","yr":2010,"계열":[],"교과":["과학"],"전공":[]},{"nm":"격몽요결","auth":"이이","pub":"을유문화사","yr":2022,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"공정하다는 착각","auth":"마이클 샌델","pub":"와이즈베리","yr":2020,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"군주론","auth":"마키아벨리","pub":"더스토리","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"난민, 멈추기 위해 떠나는 사람들","auth":"하영식","pub":"뜨인돌","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"논어","auth":"공자","pub":"휴머니스트","yr":2019,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"뇌는 윤리적인가","auth":"마이클 S. 가지나가","pub":"바다출판사","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"니코마코스 윤리학","auth":"아리스토텔레스","pub":"현대지성","yr":2018,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"다산의 철학","auth":"윤성희","pub":"포르체","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"도덕적 인간과 비도덕적 사회","auth":"라인홀드 니버","pub":"문예출판사","yr":2017,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"동물 해방","auth":"피터 싱어","pub":"연암서가","yr":2012,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"모든 삶은 흐른다","auth":"로랑스 드빌레르","pub":"피카","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"목민심서","auth":"정약용","pub":"창비","yr":2019,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"문화의 수수께끼","auth":"마빈 해리스","pub":"한길사","yr":2017,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"반드시 다가올 미래","auth":"남성현","pub":"포르체","yr":2022,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"불편한 편의점","auth":"김호연","pub":"나무옆의자","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"사피엔스","auth":"유발 하라리","pub":"김영사","yr":2015,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"삶은 예술로 빛난다","auth":"조원재","pub":"다산북스","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"새내기 노동인 ㄱㄴㄷ","auth":"손석춘","pub":"철수와영희","yr":2020,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"소크라테스 익스프레스","auth":"에릭 와이너","pub":"어크로스","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"소크라테스의 변명, 크리톤, 향연, 파이돈","auth":"플라톤","pub":"육문사","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"소프트 시티","auth":"데이비드 심","pub":"차밍시티","yr":2020,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"소프트웨어 장인 정신 이야기","auth":"로버트 C. 마틴","pub":"인사이트","yr":2023,"계열":[],"교과":["도덕"],"전공":["소프트웨어공학"]},{"nm":"수없이 많은 바닥을 닦으며","auth":"마이아 에켈뢰브","pub":"교유서가","yr":2022,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"스노크래시","auth":"닐 스티븐슨","pub":"문학세계사","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"식량위기, 이미 시작된 미래","auth":"루안 웨이","pub":"미래의창","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"아무도 의심하지 않는 일곱 가지 교육 미신","auth":"데이지 크리스토들루","pub":"페이퍼로드","yr":2018,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"아픔에도 우선순위가 있나요?","auth":"김준혁","pub":"휴머니스트","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"예정된 전쟁","auth":"그레이엄 앨리슨","pub":"세종서적","yr":2018,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"오래된 미래","auth":"헬레나 노르베리 호지","pub":"중앙북스","yr":2015,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"완벽에 대한 반론","auth":"마이클 샌델","pub":"와이즈베리","yr":2016,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"왜 일하는가","auth":"이나모리 가즈오","pub":"다산북스","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"자유론","auth":"존 스튜어트 밀","pub":"책세상","yr":2018,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"장자","auth":"장자","pub":"휴머니스트","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"존 롤스 정의론","auth":"황경식","pub":"쌤앤파커스","yr":2018,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"죽음의 수용소에서","auth":"빅터 프랭클","pub":"청아출판사","yr":2020,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"지구 끝의 온실","auth":"김초엽","pub":"자이언트북스","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"지구 파괴의 역사","auth":"김병민","pub":"포르체","yr":2023,"계열":[],"교과":["도덕"],"전공":["환경","역사"]},{"nm":"챗GPT 교육혁명","auth":"정제영 외","pub":"포르체","yr":2023,"계열":[],"교과":["도덕"],"전공":["미디어"]},{"nm":"천 개의 파랑","auth":"천선란","pub":"허블","yr":2020,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"철학은 어떻게 삶의 무기가 되는가","auth":"야마구치 슈","pub":"다산초당","yr":2019,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"칸트와 헤겔의 철학","auth":"백종현","pub":"아카넷","yr":2017,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"타인의 고통","auth":"수잔 손택","pub":"이후","yr":2007,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"파견자들","auth":"김초엽","pub":"퍼블리온","yr":2023,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"페인트","auth":"이희영","pub":"창비","yr":2019,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"평균의 종말","auth":"토드 로즈","pub":"21세기북스","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"프랑켄슈타인","auth":"메리 셸리","pub":"현대지성","yr":2021,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"피터 싱어의 『실천윤리학』 읽기","auth":"김성동","pub":"세창미디어","yr":2018,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"21세기를 위한 21가지 제언","auth":"유발 하라리","pub":"김영사","yr":2018,"계열":[],"교과":["도덕"],"전공":[]},{"nm":"AI 전쟁","auth":"하정우, 한상기","pub":"한빛비즈","yr":2023,"계열":[],"교과":["도덕"],"전공":["컴퓨터공학"]},{"nm":"10대의 뇌","auth":"프랜시스 젠슨, 에이미 엘리스 넛","pub":"웅진지식하우스","yr":2018,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"4차 산업혁명과 병원의 미래","auth":"이종철","pub":"청년의사","yr":2018,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"갈팡질팡 청년의사 성장기","auth":"허기영","pub":"푸른들녘","yr":2018,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"개념 의료","auth":"박재영","pub":"청년의사","yr":2013,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"기능의학을 알면 건강이 보인다","auth":"김덕수","pub":"한솔의학서적","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"나는 고백한다, 현대의학을","auth":"아툴 가완디","pub":"동녘사이언스","yr":2003,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"나의 생애와 사상","auth":"알베르트 슈바이처","pub":"문예출판사 ","yr":1999,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"내 몸의 설계자, 호르몬 이야기","auth":"박승준","pub":"청아출판사","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"누구 먼저 살려야 할까?","auth":"제이콥 M. 애펠","pub":"한빛비즈","yr":2021,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"닥터스 씽킹","auth":"제롬 그루프먼","pub":"해냄출판사","yr":2007,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"머릿속에 쏙쏙! 감염병 노트","auth":"사마키 다케오, 마스모토 데루키","pub":"시그마북스","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"모두를 위한 의료윤리","auth":"김준혁","pub":"휴머니스트","yr":2021,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"미래의 의사에게","auth":"페리 클라스","pub":"미래인","yr":2008,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"바디: 우리 몸 안내서","auth":"빌 브라이슨","pub":"까치","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"박테리아는 인간의 적인가?","auth":"존 헤릭","pub":"민음인","yr":2021,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"병원에서 죽는다는 것","auth":"야마자키 후미오","pub":"잇북","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"불량의학","auth":"크리스토퍼 완제크","pub":"열대림","yr":2006,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"생명윤리","auth":"김재희 외","pub":"인문과교양","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"생명을 묻다","auth":"정우현","pub":"이른비","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"생명의 비밀","auth":"하워드 마르켈","pub":"늘봄","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"세계사를 바꾼 전염병 13가지","auth":"제니퍼 라이트","pub":"산처럼","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"쉽게 쓴 후성유전학","auth":"리처드 C. 프랜시스","pub":"시공사","yr":2013,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"아내를 모자로 착각한 남자","auth":"올리버 색스","pub":"알마","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"아직도 가야 할 길","auth":"M. 스캇 펙","pub":"율리시즈","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"암: 만병의 황제의 역사","auth":"싯다르타 무케르지","pub":"까치","yr":2011,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"영화관에서 만나는 의학의 세계","auth":"고병수","pub":"바틀비","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"왓슨의 이중나선","auth":"박승호","pub":"작은길","yr":2014,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"우리 몸이 말을 할 수 있다면","auth":"제임스 햄블린","pub":"추수밭","yr":2021,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"운동화 신은 뇌","auth":"존 레이티, 에릭 헤이거먼","pub":"녹색지팡이","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"위대한, 그러나 위험한 진단","auth":"리사 샌더스","pub":"랜덤하우스","yr":2010,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"유전자의 내밀한 역사","auth":"싯다르타 무케르지","pub":"까치","yr":2017,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"의과대학 인문학 수업","auth":"권시진, 오흥권","pub":"홍익출판미디어그룹","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"의료, 인권을 만나다","auth":"박광혁인권의학연구소 외","pub":"건강미디어협동조합","yr":2017,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"의료윤리와 법","auth":"박창범","pub":"군자출판사","yr":2019,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"의사가 알려주는 디지털 치료제","auth":"서영준, 오창헌","pub":"바른북스","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"의학 오디세이","auth":"강신익 외","pub":"역사비평사","yr":2007,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"의학, 인문으로 치유하다","auth":"예병일","pub":"한국문학사","yr":2015,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"의학사를 이끈 20인의 실험과 도전","auth":"크리스티안 베이마이어 ","pub":"주니어김영사","yr":2010,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"이상한 의학사","auth":"이재담","pub":"사이언스북스","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"이토록 재밌는 의학 이야기","auth":"김은중","pub":"반니","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"인간은 왜 병에 걸리는가","auth":"R. 네스, G. 윌리엄즈","pub":"사이언스북스","yr":1999,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"인체 기행","auth":"권오길","pub":"지성사","yr":2021,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"인턴X","auth":"닥터X","pub":"김영사","yr":2007,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"잠든 당신의 뇌를 깨워라","auth":"황성혁, 이영훈","pub":"북앤에듀","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"제법 안온한 날들","auth":"남궁인","pub":"문학동네","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"죽음학 교실","auth":"고윤석 외","pub":"허윈북스","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"진짜 아픈 사람 맞습니다","auth":"최세진","pub":"어떤책","yr":2021,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"질병과 죽음에 맞선 50인의 의학 멘토","auth":"수전 앨드리지","pub":"책숲","yr":2014,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"질병의 탄생","auth":"홍윤철","pub":"사이","yr":2014,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"질병이 바꾼 세계의 역사","auth":"로날트 D. 게르슈테","pub":"미래의창","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"카이스트, 바이오헬스의 미래를 말하다","auth":"채수찬","pub":"율곡출판사","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"코로나 이후 생존 도시","auth":"홍윤철","pub":"포르체","yr":2021,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"토닥토닥 정신과 사용설명서","auth":"박한선 외","pub":"에이도스","yr":2018,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"한 손에 잡히는 생명윤리","auth":"도나 디켄슨","pub":"동녘","yr":2018,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"협력의 유전자","auth":"니컬라 라이하니","pub":"한빛비즈","yr":2022,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"히포크라시","auth":"레이첼 부크바인더, 이언 해리스","pub":"책세상","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"히포크라테스 미술관","auth":"박광혁","pub":"어바웃어북","yr":2020,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"K-Health를 이끄는 슬기로운 건강검진","auth":"권혜령","pub":"예미","yr":2023,"계열":[],"교과":[],"전공":["의학_의예"]},{"nm":"100세 치아 메뉴얼","auth":"강동호, 황인성","pub":"대한나래출판사","yr":2023,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"30년차 치과의사 최유성의 생각","auth":"최유성","pub":"이지출판","yr":2022,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"구강감염과 전신건강","auth":"안네 마리 린제 페데르센","pub":"파라사이언스","yr":2017,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"뇌노화를 멈추려면 35세부터 치아 관리 습관을 바꿔라 ","auth":"하세가와 요시야","pub":"갈매나무","yr":2019,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"다이제스트 치의학 연구윤리","auth":"진보형 외","pub":"서울대학교출판문화원","yr":2017,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"쉽디쉬운 임플란트 이야기","auth":"문석준","pub":"좋은땅","yr":2023,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"아 해보세요","auth":"메리 오토","pub":"후마니타스","yr":2021,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"우리동네 1등 치과 만들기","auth":"이다혜","pub":"헤세의서재","yr":2019,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"입속세균에 대한 17가지 질문","auth":"김혜성","pub":"파라사이언스","yr":2022,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"치과 사용 설명서","auth":"강혁권","pub":"라온북","yr":2017,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"치과의사가 말하는 치과의사","auth":"안현세 외","pub":"부키","yr":2015,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"치과의사도 모르는 진짜 치과 이야기","auth":"김동오","pub":"에디터","yr":2019,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"치의학의 이 저린 역사","auth":"제임스 윈브랜트","pub":"지식을만드는지식","yr":2015,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"한국 치과의 역사","auth":"치과의사학교수협의회와 연구팀","pub":"역사공간","yr":2021,"계열":[],"교과":[],"전공":["의학_치의예"]},{"nm":"100년 건강수명을 위한 건강관리법","auth":"이선동","pub":"푸른솔","yr":2020,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"교감하는 마음치료 이야기","auth":"고영협 외","pub":"한국경제신문i","yr":2020,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"나는 한의원에서 인생의 모든 것을 배웠다","auth":"전대성","pub":"매일경제신문사","yr":2022,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"내과 한방진료","auth":"이와사키 코우 외","pub":"청홍","yr":2020,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"동양의학 치료 교과서","auth":"센토 세이시로","pub":"보누스","yr":2023,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"동의보감, 과학을 논하다","auth":"박석준","pub":"바오","yr":2015,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"몸, 한의학으로 다시 태어나다","auth":"안세영, 조정래","pub":"와이겔리","yr":2020,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"생긴 대로 병이 온다","auth":"조성태 외","pub":"라의눈","yr":2020,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"서사의학이란 무엇인가","auth":"리타 샤론 외","pub":"동아시아","yr":2021,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"염증 해방","auth":"정세연","pub":"다산라이프","yr":2022,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"체질을 알고 체질대로 살아라","auth":"구환석","pub":"지식과감성","yr":2022,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"침과 침술","auth":"홍도현","pub":"일취월장","yr":2022,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"하이브리드 의학","auth":"오카베 테츠로","pub":"청홍","yr":2021,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"하이브리드 한의학","auth":"김종영","pub":"돌베개","yr":2019,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"한의학의 현대적 해석과 고혈압","auth":"이준우","pub":"군자출판사","yr":2023,"계열":[],"교과":[],"전공":["의학_한의예"]},{"nm":"10대와 통하는 동물 권리 이야기","auth":"이유미","pub":"철수와영희","yr":2017,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"개와 고양이를 위한 반려동물 영양학","auth":"왕태미","pub":"어니스트북스","yr":2018,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"고기로 태어나서","auth":"한승태","pub":"시대의창","yr":2018,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"그 개는 정말 좋아서 꼬리를 흔들었을까?","auth":"설채현","pub":"동아일보사","yr":2019,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"미리 가보는 수의학 교실","auth":"충북대학교 수의학교재편찬위원회","pub":"충북대학교출판부","yr":2020,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"반려견 행동심리학","auth":"재지 토드","pub":"동글디자인","yr":2022,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"수의사가 말하는 수의사 Episode 2","auth":"이학범 외","pub":"부키","yr":2019,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"수의정책 콘서트","auth":"김용상","pub":"비앤씨월드","yr":2020,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"인류 역사를 바꾼 동물과 수의학","auth":"임동주","pub":"마야","yr":2018,"계열":[],"교과":[],"전공":["의학_수의예"]},{"nm":"2022 한 권으로 끝내는 약학시사","auth":"곽혜민 외","pub":"참약사","yr":2021,"계열":[],"교과":[],"전공":["약학"]},{"nm":"같기도 하고 아니 같기도 하고","auth":"로얼드 호프만","pub":"까치","yr":2018,"계열":[],"교과":[],"전공":["약학","화학공학"]},{"nm":"꿈을 찾는 약대생","auth":"박정원","pub":"렛츠북","yr":2018,"계열":[],"교과":[],"전공":["약학"]},{"nm":"나도 내 몸을 잘 몰라서","auth":"천제하","pub":"곰출판","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"내성 전쟁","auth":"무하마드 H. 자만","pub":"7분의언덕","yr":2021,"계열":[],"교과":[],"전공":["약학"]},{"nm":"당신은 영양제를 잘못 고르고 있습니다","auth":"장무현","pub":"영진닷컴","yr":2022,"계열":[],"교과":[],"전공":["약학"]},{"nm":"디지털 치료제 혁명","auth":"하성욱, 김유영","pub":"클라우드나인","yr":2022,"계열":[],"교과":[],"전공":["약학"]},{"nm":"면역의 힘","auth":"제나 마치오키","pub":"윌북","yr":2021,"계열":[],"교과":[],"전공":["약학"]},{"nm":"면역체계","auth":"핸드리크 슈트레크","pub":"사람의집","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"모르는 게 약?","auth":"최혁재","pub":"스푼북","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"바이러스 폭풍의 시대","auth":"네이선 울프","pub":"김영사","yr":2015,"계열":[],"교과":[],"전공":["약학"]},{"nm":"바이오 신약 혁명","auth":"이성규","pub":"플루토","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"바이오의약품 시대가 온다","auth":"이형기 외","pub":"청년의사","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"박테리오파지","auth":"인트론바이오","pub":"크레파스북","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"블루드림스","auth":"로렌 슬레이터","pub":"브론스테인","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"사회약학","auth":"마크 로버츠, 마이클 라이히","pub":"한울아카데미","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"생명과 약의 연결고리","auth":"김성훈","pub":"웅진지식하우스","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"세균, 두 얼굴의 룸메이트","auth":"마르쿠스 에거트, 프랑크 타데우스","pub":"책밥","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"세상을 바꾼 항생제를 만든 사람들","auth":"고관수","pub":"계단","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"송 약사의 영양소 요법","auth":"송정숙","pub":"리더북스","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"송기원의 포스트 게놈 시대","auth":"송기원","pub":"사이언스북스","yr":2018,"계열":[],"교과":[],"전공":["약학"]},{"nm":"스물넷, 약사가 되기로 결심했다","auth":"이주연","pub":"미래북","yr":2021,"계열":[],"교과":[],"전공":["약학"]},{"nm":"신약 개발 전쟁","auth":"이성규","pub":"플루토","yr":2022,"계열":[],"교과":[],"전공":["약학"]},{"nm":"아주 특별한 생물학 수업","auth":"장수철, 이재성","pub":"휴머니스트","yr":2015,"계열":[],"교과":[],"전공":["약학"]},{"nm":"알쓸신약","auth":"이정철, 임성용","pub":"시대인","yr":2021,"계열":[],"교과":[],"전공":["약학"]},{"nm":"약, 먹으면 안 된다","auth":"후나세 순스케","pub":"중앙생활사","yr":2022,"계열":[],"교과":[],"전공":["약학"]},{"nm":"약물나무","auth":"최철희","pub":"범문에듀케이션","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"약물치료 핸드북","auth":"유봉규","pub":"군자출판사","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"약사가 말하는 약사","auth":"홍성광 외","pub":"부키","yr":2013,"계열":[],"교과":[],"전공":["약학"]},{"nm":"약사들이 답하는 스포츠 영양 Q&A","auth":"정상원 외","pub":"참약사","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"약의 과학","auth":"크리스티네 기터","pub":"초사흘달","yr":2021,"계열":[],"교과":[],"전공":["약학"]},{"nm":"예술 속의 파르마콘 ","auth":"허문영","pub":"달아실","yr":2019,"계열":[],"교과":[],"전공":["약학"]},{"nm":"오늘도 약을 먹었습니다","auth":"박한슬","pub":"북트리거","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"우리는 얼마나 깨끗한가","auth":"한네 튀겔","pub":"반니","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"육일약국 갑시다","auth":"김성오","pub":"21세기북스","yr":2013,"계열":[],"교과":[],"전공":["약학"]},{"nm":"이 약 먹어도 될까요","auth":"권예리","pub":"다른","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"인류를 구한 12가지 약 이야기","auth":"정승규","pub":"반니","yr":2019,"계열":[],"교과":[],"전공":["약학"]},{"nm":"인류에게 필요한 11가지 약 이야기","auth":"정승규","pub":"반니","yr":2020,"계열":[],"교과":[],"전공":["약학"]},{"nm":"인류의 운명을 바꾼 약의 탐험가들","auth":"도널드 커시, 오기 오거스","pub":"세종서적","yr":2019,"계열":[],"교과":[],"전공":["약학"]},{"nm":"자신만만 약처방","auth":"김영설, 임형식","pub":"군자출판사","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"제약바이오 직무 바이블","auth":"강동훈 외","pub":"렛유인","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"질병 정복의 꿈, 바이오 사이언스","auth":"이성규","pub":"MID","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"프셉마음: 약물계산편","auth":"신영미","pub":"드림널스","yr":2023,"계열":[],"교과":[],"전공":["약학"]},{"nm":"항산화제, 내 몸을 살린다","auth":"정윤상","pub":"모아북스","yr":2011,"계열":[],"교과":[],"전공":["약학"]},{"nm":"항생제 열전","auth":"유진홍","pub":"군자출판사","yr":2019,"계열":[],"교과":[],"전공":["약학"]},{"nm":"MT약학","auth":"대한약학회","pub":"장서가","yr":2018,"계열":[],"교과":[],"전공":["약학"]},{"nm":"간호 읽어주는 남자","auth":"김진수","pub":"크루","yr":2022,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사 가이던스","auth":"한동수","pub":"포널스","yr":2021,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사 마음 일기","auth":"최원진","pub":"강한별","yr":2022,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사 부서 탐방","auth":"강민애","pub":"드림널스","yr":2023,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사 생활 백서","auth":"권지은","pub":"시대고시기획","yr":2023,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사 혁명 시대","auth":"이경주","pub":"라온북","yr":2022,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사, 너 자신이 되어라","auth":"한화순","pub":"메디캠퍼스","yr":2015,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사, 어떻게 말해야 하는가","auth":"송애랑","pub":"북샵","yr":2019,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사, 프로를 꿈꿔라!","auth":"도나 윌크 카르딜로","pub":"한언","yr":2005,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사가 되기로 했다","auth":"김진수 외","pub":"시대의창","yr":2023,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사는 고마워요","auth":"잭 캔필드 외","pub":"원더박스","yr":2017,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호사를 부탁해","auth":"정인희","pub":"원더박스","yr":2017,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호약리학","auth":"Ruth Woodrow 외","pub":"포널스","yr":2019,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호의 경제학","auth":"츠노다 유카","pub":"호밀밭","yr":2023,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호장교를 간직하다","auth":"조원경, 김다혜","pub":"드림널스","yr":2021,"계열":[],"교과":[],"전공":["간호"]},{"nm":"간호학과 교수를 간직하다","auth":"최영림","pub":"드림널스","yr":2022,"계열":[],"교과":[],"전공":["간호"]},{"nm":"감정을 돌보는 간호사","auth":"손지완","pub":"포널스","yr":2022,"계열":[],"교과":[],"전공":["간호"]},{"nm":"나는 간호사, 사람입니다","auth":"김현아","pub":"아를","yr":2023,"계열":[],"교과":[],"전공":["간호"]},{"nm":"나이팅게일은 죽었다","auth":"김민경","pub":"에테르니","yr":2019,"계열":[],"교과":[],"전공":["간호"]},{"nm":"나이팅게일의 눈물","auth":"게일","pub":"BG북갤러리","yr":2011,"계열":[],"교과":[],"전공":["간호"]},{"nm":"도시에서 죽는다는 것","auth":"김형숙","pub":"뜨인돌","yr":2017,"계열":[],"교과":[],"전공":["간호"]},{"nm":"돌봄의 미학","auth":"박명희","pub":"푸른사상","yr":2011,"계열":[],"교과":[],"전공":["간호"]},{"nm":"사랑의 돌봄은 기적을 만든다","auth":"김수지","pub":"비전과리더십","yr":2010,"계열":[],"교과":[],"전공":["간호"]},{"nm":"새로 만든 내몸 사용설명서","auth":"마이클 로이젠, 메멧 오즈","pub":"김영사","yr":2014,"계열":[],"교과":[],"전공":["간호"]},{"nm":"생명, 인간의 경계를 묻다","auth":"강신익, 김시천","pub":"웅진지식하우스","yr":2008,"계열":[],"교과":[],"전공":["간호"]},{"nm":"생의 마지막에서 간절히 원하는 것들","auth":"태현정 외","pub":"메이트북스","yr":2020,"계열":[],"교과":[],"전공":["간호"]},{"nm":"실버 간호사의 골든 메모리","auth":"함채윤","pub":"포널스","yr":2023,"계열":[],"교과":[],"전공":["간호"]},{"nm":"연구간호사를 간직하다","auth":"박유원, 권현","pub":"드림널스","yr":2023,"계열":[],"교과":[],"전공":["간호"]},{"nm":"청진기가 사라진다","auth":"에릭 토플","pub":"청년의사","yr":2012,"계열":[],"교과":[],"전공":["간호"]},{"nm":"통증혁명","auth":"존 사노","pub":"국일미디어","yr":2017,"계열":[],"교과":[],"전공":["간호"]},{"nm":"10퍼센트 인간","auth":"앨러나 콜렌 ","pub":"시공사","yr":2016,"계열":[],"교과":[],"전공":["생명"]},{"nm":"개미와 공작","auth":"헬레나 크로닌","pub":"사이언스북스","yr":2016,"계열":[],"교과":[],"전공":["생명"]},{"nm":"게놈 오디세이","auth":"유안 A 애슐리","pub":"브론스테인","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"과학을 달리는 십대: 생명과학","auth":"박재용","pub":"우리학교","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"과학이 된 무모한 도전들","auth":"마르흐레이트 데 헤이르","pub":"원더박스","yr":2014,"계열":[],"교과":[],"전공":["생명"]},{"nm":"교실 밖에서 듣는 바이오메디컬공학","auth":"임창환 외","pub":"MID","yr":2021,"계열":[],"교과":[],"전공":["생명","기계공학"]},{"nm":"기후환경, 바이오를 만나다","auth":"유영제","pub":"나녹","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"꼬리에 꼬리를 무는 호모 사피엔스","auth":"정주혜","pub":"주니어태학","yr":2023,"계열":[],"교과":[],"전공":["생명"]},{"nm":"나는 미생물과 산다","auth":"김응빈","pub":"을유문화사","yr":2018,"계열":[],"교과":[],"전공":["생명"]},{"nm":"나의 첫 뇌과학 수업","auth":"앨리슨 콜드웰, 미카 콜드웰","pub":"롤러코스터","yr":2023,"계열":[],"교과":[],"전공":["생명"]},{"nm":"내 몸 안의 작은 우주, 분자생물학","auth":"하기와라 기요후미","pub":"전나무숲","yr":2019,"계열":[],"교과":[],"전공":["생명"]},{"nm":"내가 유전자 쇼핑으로 태어난 아이라면","auth":"정혜경","pub":"뜨인돌","yr":2008,"계열":[],"교과":[],"전공":["생명"]},{"nm":"뇌과학자는 영화에서 인간을 본다","auth":"정재승","pub":"어크로스","yr":2012,"계열":[],"교과":[],"전공":["생명"]},{"nm":"뇌를 둘러싼 오해와 진실","auth":"크리스천 재럿","pub":"한울","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"뇌를 바꾼 공학, 공학을 바꾼 뇌","auth":"임창환","pub":"MID","yr":2023,"계열":[],"교과":[],"전공":["생명"]},{"nm":"다윈의 식탁","auth":"장대익","pub":"바다출판사","yr":2015,"계열":[],"교과":[],"전공":["생명"]},{"nm":"닥터 바이오헬스","auth":"김은기","pub":"전파과학사","yr":2023,"계열":[],"교과":[],"전공":["생명"]},{"nm":"도파민네이션","auth":"애나 렘키","pub":"흐름출판","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"맛있는 요리에는 과학이 있다","auth":"아라후네 요시타카 외","pub":"홍익출판미디어그룹","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"매일 매일의 진화 생물학 ","auth":"롭 브룩스","pub":"바다출판사","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"모든 생명은 서로 돕는다","auth":"박종무","pub":"리수","yr":2014,"계열":[],"교과":[],"전공":["생명"]},{"nm":"물질에서 생명으로","auth":"노정혜 외","pub":"반니","yr":2018,"계열":[],"교과":[],"전공":["생명"]},{"nm":"미래의 최고 직업 바이오가 답이다","auth":"김은기","pub":"전파과학사","yr":2019,"계열":[],"교과":[],"전공":["생명"]},{"nm":"미래혁신기술, 자연에서 답을 찾다","auth":"김완두","pub":"예문당","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"미토콘드리아","auth":"닉 레인","pub":"뿌리와이파리","yr":2009,"계열":[],"교과":[],"전공":["생명"]},{"nm":"바이오산업혁명","auth":"유영제","pub":"나녹","yr":2021,"계열":[],"교과":[],"전공":["생명"]},{"nm":"부엌의 화학자","auth":"라파엘 오몽","pub":"더숲","yr":2016,"계열":[],"교과":[],"전공":["생명","화학공학"]},{"nm":"브레인 3.0","auth":"임창환","pub":"MID","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"사소한 것들의 과학","auth":"마크 미오도닉","pub":"MID","yr":2016,"계열":[],"교과":[],"전공":["생명"]},{"nm":"사이언스 소믈리에","auth":"강석기","pub":"MID","yr":2013,"계열":[],"교과":[],"전공":["생명"]},{"nm":"생명, 경계에 서다","auth":"짐 알칼릴리, 존조 맥패든","pub":"글항아리사이언스","yr":2017,"계열":[],"교과":[],"전공":["생명"]},{"nm":"생명공학기술과 생명산업","auth":"김승욱","pub":"고려대학교 출판문화원","yr":2016,"계열":[],"교과":[],"전공":["생명"]},{"nm":"생명과학, 바이오테크로 날개달다 ","auth":"김응빈 ","pub":"한국문학사","yr":2021,"계열":[],"교과":[],"전공":["생명"]},{"nm":"생명과학, 신에게 도전하다","auth":"김응빈 외","pub":"동아시아","yr":2017,"계열":[],"교과":[],"전공":["생명"]},{"nm":"생명이 있는 것은 다 아름답다","auth":"최재천","pub":"효형출판","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"생명이란 무엇인가","auth":"폴 너스","pub":"까치","yr":2021,"계열":[],"교과":[],"전공":["생명"]},{"nm":"생물과 무생물 사이","auth":"후쿠오카 신이치","pub":"은행나무","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"세계를 움직인 과학의 고전들","auth":"가마타 히로키","pub":"부키","yr":2010,"계열":[],"교과":[],"전공":["생명"]},{"nm":"세상에서 가장 재미있는 생물학","auth":"데이브 웨스너 ","pub":"궁리","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"세상을 바꾼 생명과학","auth":"원정현","pub":"리베르스쿨","yr":2021,"계열":[],"교과":[],"전공":["생명"]},{"nm":"세상을 바꿀 미래 의학 설명서","auth":"사라 라타","pub":"매직사이언스","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"슈퍼버그","auth":"맷 매카시","pub":"흐름출판","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"식탁 위의 미생물 ","auth":"캐서린 하먼 커리지","pub":"현대지성","yr":2020,"계열":[],"교과":[],"전공":["생명"]},{"nm":"신체 설계자","auth":"애덤 피오리","pub":"미지북스","yr":2019,"계열":[],"교과":[],"전공":["생명"]},{"nm":"아파트 생물학","auth":"곽재식","pub":"북트리거","yr":2021,"계열":[],"교과":[],"전공":["생명"]},{"nm":"지속가능한 세상에서 동물과 공존한다는 것 ","auth":"배성호, 주수원","pub":"이상북스","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"천 개의 뇌","auth":"제프 호킨스","pub":"이데아","yr":2022,"계열":[],"교과":[],"전공":["생명","로봇공학"]},{"nm":"초파리","auth":"마틴 브룩스","pub":"갈매나무","yr":2022,"계열":[],"교과":[],"전공":["생명"]},{"nm":"100가지 동물로 읽는 세계사","auth":"사이먼 반즈","pub":"현대지성","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"2050 거주불능 지구","auth":"데이비드 윌러스 웰즈","pub":"추수밭","yr":2020,"계열":[],"교과":[],"전공":["환경"]},{"nm":"그리드","auth":"그레천 바크","pub":"동아시아","yr":2021,"계열":[],"교과":[],"전공":["환경","전기전자공학"]},{"nm":"그린 쇼크","auth":"최승신 외","pub":"바른북스","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"기후로 다시 읽는 세계사","auth":"이동민","pub":"갈매나무","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"기후변화, 그게 좀 심각합니다","auth":"빌 맥과이어","pub":"양철북","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"기후 위기 부의 대전환","auth":"홍종호","pub":"다산북스","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"기후위기 행동사전","auth":"김병권 외","pub":"산현재","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"기후위기와 탄소중립 수업 이야기","auth":"한문정","pub":"우리학교","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"기후피해세대를 넘어 기후기회세대로","auth":"이재형","pub":"퍼블리온","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"꿈의 도시 꾸리찌바","auth":"박용남","pub":"녹색평론사","yr":2009,"계열":[],"교과":[],"전공":["환경"]},{"nm":"나는 풍요로웠고 지구는 달라졌다","auth":"호프 자런","pub":"김영사","yr":2020,"계열":[],"교과":[],"전공":["환경"]},{"nm":"당신의 쓰레기는 재활용되지 않았다","auth":"미카엘라 르 뫼르","pub":"풀빛","yr":2022,"계열":[],"교과":[],"전공":["환경"]},{"nm":"대한민국 탄소중립 2050","auth":"KEI 한국환경연구원","pub":"크페파스북","yr":2021,"계열":[],"교과":[],"전공":["환경"]},{"nm":"더 월","auth":"존 란체스터","pub":"서울문화사","yr":2020,"계열":[],"교과":[],"전공":["환경"]},{"nm":"무법의 바다","auth":"이언 어비나","pub":"아고라","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"미래를 위한 환경철학","auth":"김완구 외","pub":"연암서가","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"브레이킹 바운더리스","auth":"요한 록스트룀, 오웬 가프니","pub":"사이언스북스","yr":2022,"계열":[],"교과":[],"전공":["환경"]},{"nm":"빌 게이츠, 기후재앙을 피하는 법","auth":"빌 게이츠","pub":"김영사","yr":2021,"계열":[],"교과":[],"전공":["환경"]},{"nm":"사라져 가는 음식들","auth":"댄 살라디노","pub":"김영사","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"생명을 보는 마음","auth":"김성호","pub":"풀빛","yr":2020,"계열":[],"교과":[],"전공":["환경"]},{"nm":"생물들의 마지막 이야기","auth":"이마이즈미 타다아키","pub":"영진닷컴","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"생태민주주의","auth":"구도완","pub":"한티재","yr":2018,"계열":[],"교과":[],"전공":["환경"]},{"nm":"생태적 전환, 슬기로운 지구 생활을 위하여","auth":"최재천","pub":"김영사","yr":2021,"계열":[],"교과":[],"전공":["환경"]},{"nm":"스노볼 드라이브","auth":"조예은","pub":"민음사","yr":2021,"계열":[],"교과":[],"전공":["환경"]},{"nm":"식사혁명","auth":"남기선","pub":"MID","yr":2019,"계열":[],"교과":[],"전공":["환경"]},{"nm":"쓰레기에 관한 모든 것","auth":"피에로 마틴, 알레산드라 비올라","pub":"북스힐","yr":2020,"계열":[],"교과":[],"전공":["환경"]},{"nm":"오늘의 기후","auth":"노광준","pub":"루아크","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"우리는 플라스틱 없이 살기로 했다","auth":"산드라 크라우드바슐","pub":"양철북","yr":2016,"계열":[],"교과":[],"전공":["환경"]},{"nm":"우린 일회용이 아니니까","auth":"고금숙","pub":"슬로비","yr":2019,"계열":[],"교과":[],"전공":["환경"]},{"nm":"우주 쓰레기가 온다","auth":"최은정","pub":"갈매나무","yr":2021,"계열":[],"교과":[],"전공":["환경"]},{"nm":"위기의 지구, 물러설 곳 없는 인간","auth":"남성현","pub":"21세기북스","yr":2020,"계열":[],"교과":[],"전공":["환경"]},{"nm":"이러다 지구에 플라스틱만 남겠어","auth":"강신호","pub":"북센스","yr":2019,"계열":[],"교과":[],"전공":["환경"]},{"nm":"인권으로 살펴본 기후 위기 이야기","auth":"최우리 외","pub":"철수와영희","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"인류를 식량 위기에서 구할 음식의 모험가들","auth":"아만다 리틀","pub":"세종서적","yr":2021,"계열":[],"교과":[],"전공":["환경"]},{"nm":"적을수록 풍요롭다","auth":"제이슨 히켈","pub":"창비","yr":2021,"계열":[],"교과":[],"전공":["환경"]},{"nm":"지구를 살리는 기발한 물건 10","auth":"박경화","pub":"한겨레출판","yr":2019,"계열":[],"교과":[],"전공":["환경"]},{"nm":"지구를 살리는 업사이클링 환경놀이","auth":"Eco-STEAM 연구회","pub":"테크빌교육","yr":2022,"계열":[],"교과":[],"전공":["환경"]},{"nm":"지구를 쓰다가","auth":"최우리","pub":"한겨레출판","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"지구별 생태사상가","auth":"황대권 외","pub":"작은것이아름답다","yr":2020,"계열":[],"교과":[],"전공":["환경"]},{"nm":"지구의 마지막 숲을 걷다","auth":"벤 롤런스","pub":"엘리","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"지금 시작하는 나의 환경수업","auth":"홍세영","pub":"테크빌교육","yr":2022,"계열":[],"교과":[],"전공":["환경"]},{"nm":"지속가능한 세상에서 도시는 생명체다!","auth":"배성호, 주수원","pub":"이상북스","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"참나무라는 우주","auth":"더글라스 탈라미","pub":"가지","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"키워드 기후 위기 이야기","auth":"이상수","pub":"철수와영희","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"탄소 농업","auth":"허북구","pub":"중앙생활사","yr":2022,"계열":[],"교과":[],"전공":["환경"]},{"nm":"허리케인 도마뱀과 플라스틱 오징어","auth":"소어 핸슨","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["환경"]},{"nm":"화학의 눈으로 보면 녹색지구가 펼쳐진다","auth":"원정현","pub":"갈매나무","yr":2023,"계열":[],"교과":[],"전공":["환경","화학공학"]},{"nm":"환경사란 무엇인가?","auth":"도널드 휴즈","pub":"앨피","yr":2022,"계열":[],"교과":[],"전공":["환경"]},{"nm":"2024 IT 메가 트렌드","auth":"김재필","pub":"한스미디어","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"4차 산업혁명과 미래사회","auth":"안병태, 정화영","pub":"길벗캠퍼스","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"거의 모든 IT의 역사","auth":"정지훈","pub":"메디치미디어","yr":2020,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"공학윤리","auth":"E. G. Seebauer, Robert L. Barry","pub":"경북대학교출판부","yr":2013,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"과학이 필요한 시간","auth":"궤도","pub":"동아시아","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"누구나 쉽게 배우는 인공지능 스타트","auth":"박동규","pub":"인피니티북스","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"디지털 트렌드 2024","auth":"김지혜","pub":"책들의정원","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"만화로 보는 IT 상식사전","auth":"윤진","pub":"더퀘스트","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"메타버스 시대의 사물 인터넷","auth":"양순옥, 김성석","pub":"생능출판사","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"메타버스 쫌 아는 10대","auth":"송해엽 외","pub":"풀빛","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"모바일 미래보고서 2024","auth":"커넥팅랩","pub":"비즈니스북스","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학","경영"]},{"nm":"미래를 바꾼 아홉 가지 알고리즘","auth":"존 맥코믹","pub":"에이콘출판사","yr":2013,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"미래를 바꿀 IT 과학이야기","auth":"이재영","pub":"로드북","yr":2014,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"박태웅의 AI 강의","auth":"박태웅","pub":"한빛비즈","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"보이지 않는 위협","auth":"김홍선","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"비전공자도 이해할 수 있는 AI 지식","auth":"박상길","pub":"반니","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"빅데이터 개론","auth":"한국소프트웨어기술인협회 빅데이터전략연구소","pub":"광문각","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"사물인터넷 개론","auth":"서경환 외","pub":"배움터","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"생각하지 않는 사람들","auth":"니콜라스 카","pub":"청림출판","yr":2020,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"세상에서 가장 쉬운 테크놀로지 수업","auth":"이와사키 미나코 외","pub":"리틀에이","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"세상을 바꿀 미래기술 12가지","auth":"한국현","pub":"위키북스","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"세상을 바꿀 미래기술 25","auth":"이데일리 미래기술 특별취재팀","pub":"이데일리","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"스마트시티 에볼루션","auth":"박찬호 외","pub":"북바이북","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"알아두면 쓸모 있는 IT 상식","auth":"정철환","pub":"원앤원북스","yr":2019,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"앰비언트","auth":"김학용","pub":"책들의정원","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"오늘부터 IT를 시작합니다","auth":"고코더","pub":"한빛미디어","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"우리의 미래를 결정할 과학 4.0","auth":"박재용","pub":"북루덴스","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"웹 3.0 넥스트 이코노미","auth":"김미경 외","pub":"어웨이크북스","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"인공지능 유리","auth":"피브르티그르 외","pub":"탐","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"인공지능과 딥러닝","auth":"마쓰오 유타카","pub":"동아엠앤비","yr":2015,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"인공지능의 철학윤리수업","auth":"우버들 외","pub":"박영스토리","yr":2024,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"임베디드의 모든 것","auth":"구제길 외","pub":"위키북스","yr":2014,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"챗GPT로 대화하는 기술","auth":"박해선","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"챗GPT에게 묻는 인류의 미래","auth":"김대식, 챗GPT","pub":"동아시아","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"처음 읽는 양자컴퓨터 이야기","auth":"다케다 슌타로","pub":"플루토","yr":2021,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"핀테크 금융 서비스 가이드","auth":"데비 모한","pub":"도서출판청람","yr":2022,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"AI 시대, 엔터테인먼트의 미래","auth":"한정훈","pub":"페가수스","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"CES 2023 빅테크 9","auth":"김재필","pub":"한스미디어","yr":2023,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"IT 좀 아는 사람","auth":"닐 메타 외","pub":"윌북","yr":2021,"계열":[],"교과":[],"전공":["컴퓨터공학"]},{"nm":"AI는 양심이 없다","auth":"김명주","pub":"헤이북스","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"Do it! 챗GPT&파이썬으로 AI 직원 만들기","auth":"이성용","pub":"이지스퍼블리싱","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"KAIST 김진형 교수에게 듣는 AI 최강의 수업","auth":"김진형","pub":"매일경제신문사","yr":2020,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"개발자가 되고 싶습니다","auth":"앨런","pub":"길벗","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"그림으로 배우는 AI","auth":"미츠무라 나오키","pub":"영진닷컴","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"나도 하는 파이썬 데이터 분석","auth":"김규석, 김현정","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"노코드/로우코드","auth":"필 사이먼","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"다정한 인공지능을 만나다","auth":"장대익","pub":"샘터","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"디지털 시대, 새로운 기회를 여는 최소한의 코딩지식","auth":"EBS코딩 소프트웨어 시대 제작팀 외","pub":"가나출판사","yr":2021,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"만들면서 배우는 생성 AI","auth":"데이비드 포스터","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"메타버스 모든 것의 혁명","auth":"매튜 볼","pub":"다산북스","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"메타버스에선 무슨 일이 일어날까?","auth":"이동은","pub":"이지북","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"메타인지의 힘","auth":"구본권","pub":"어크로스","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"모빌리티의 미래","auth":"서성현","pub":"반니","yr":2021,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"문제해결을 위한 컴퓨팅 사고와 파이썬","auth":"김지연","pub":"한빛아카데미","yr":2021,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"미래 세상의 모빌리티","auth":"임덕신, 임현준","pub":"한빛아카데미","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"소프트웨어 세상을 여는 컴퓨터 과학","auth":"김종훈","pub":"한빛아카데미","yr":2018,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"스티븐 울프럼의 챗GPT 강의","auth":"스티븐 울프럼","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"시대전환, 소프트웨어와 인공지능","auth":"김영근","pub":"바른북스","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"십 대를 위한 SW 인문학","auth":"두일철, 오세종","pub":"영진닷컴","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"아는 것이 돈이다","auth":"이두갑 외","pub":"이음","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"안드로이드 뜻밖의 역사","auth":"쳇 하스","pub":"인사이트","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"알고 있니? 알고리즘","auth":"소이언","pub":"우리학교","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"알고리즘, 인생을 계산하다","auth":"브라이언 크리스천 외","pub":"청림출판","yr":2018,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"예고된 변화 챗GPT 학교","auth":"송은정","pub":"테크빌교육","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"웹 3.0이 온다","auth":"장세형, 이상준","pub":"위키북스","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"웹 개발 새로고침","auth":"김승구","pub":"제이펍","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"육각형 개발자","auth":"최범균","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"챗GPT, 이렇게 써먹으면 됩니다","auth":"후루카와 쇼이치 외","pub":"시그마북스","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"초보자도 프로처럼 만드는 플러터 앱 개발","auth":"이정주","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"추천 알고리즘의 과학","auth":"박규하","pub":"로드북","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"코딩 없이 배우는 데이터 과학","auth":"황보현우 외","pub":"성안북스","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"코딩의 미래","auth":"홍전일","pub":"로드북","yr":2022,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"크리에이티브 프로그래머","auth":"바우테르 흐루네벨트","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"클린 코드의 기술","auth":"Christian Mayer","pub":"영진닷컴","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"퓨처라마 ","auth":"변완희","pub":"크레파스북","yr":2021,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"프로그래머, 수학의 시대","auth":"이재현, 이정설","pub":"로드북","yr":2020,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"프롬프트 엔지니어링 교과서","auth":"서승완","pub":"애드앤미디어","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"한눈에 보이는 인공지능 수학 그림책","auth":"한선관, 정기민","pub":"성안당","yr":2023,"계열":[],"교과":[],"전공":["소프트웨어공학"]},{"nm":"10대에게 권하는 공학","auth":"한화택","pub":"글담출판","yr":2018,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"10대에게 권하는 물리학","auth":"이강영","pub":"글담출판","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"1분 물리학","auth":"중국과학원 물리연구소","pub":"책밥","yr":2021,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"공학의 눈으로 미래를 설계하라","auth":"연세대학교 공과대학","pub":"해냄","yr":2019,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"과학으로 보는 4차 산업과 미래 직업","auth":"이보경","pub":"지브레인","yr":2019,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"과학의 역사","auth":"윌리엄 바이넘","pub":"소소의책","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"기계는 어떻게 생각하고 학습하는가","auth":"닉 보스트롬 외","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"기계는 어떻게 생각하는가?","auth":"숀 게리시","pub":"이지스퍼블리싱","yr":2019,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"나사의 벌","auth":"로버트 워","pub":"시그마북스","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"냉장고의 역사를 통해 살펴보는 필요의 탄생","auth":"헬렌 피빗","pub":"푸른숲","yr":2021,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"누리호, 우주로 가는 길을 열다","auth":"오승협","pub":"RHK","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"모든 움직이는 것들의 과학","auth":"한근우","pub":"사과나무","yr":2018,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"모빌리티 기술혁명 미래보고서 2030","auth":"박승대","pub":"형설EMJ","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"물리적 힘","auth":"헨리 페트로스키","pub":"서해문집","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"물리지 않는 물리학","auth":"이노키 마사후미","pub":"필름","yr":2021,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"물은 H2O인가?","auth":"장하석","pub":"김영사","yr":2021,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"미래 모빌리티 UAM에 투자하라","auth":"이재광","pub":"경향비피","yr":2022,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"아주 위험한 과학책","auth":"랜들 먼로","pub":"시공사","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"알기 쉬운 철도과학","auth":"가와베 켄이치","pub":"북스힐","yr":2022,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"앨런 튜링: 생각하는 기계, 인공지능을 처음 생각한 남자","auth":"짐 오타비아니","pub":"푸른지식","yr":2016,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"우주시대에 오신 것을 환영합니다","auth":"켈리 제라디","pub":"혜윰터","yr":2022,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"우주탐사 매뉴얼","auth":"김성수","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"유클리드기하학, 문제해결의 기술","auth":"박종하","pub":"김영사","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"일론 머스크","auth":"윌터 아이작슨","pub":"21세기북스","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"창의력에 미쳐라","auth":"김광희","pub":"넥서스BIZ","yr":2018,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"처음 읽는 인공위성 원격탐사 이야기","auth":"김현옥","pub":"플루토","yr":2021,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"처음 읽는 플랜트 엔지니어링 이야기","auth":"박정호","pub":"플루토","yr":2022,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"천재들의 과학노트 3: 물리학","auth":"캐서린 쿨렌","pub":"지브레인","yr":2016,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"커피 얼룩의 비밀","auth":"송현수","pub":"MID","yr":2018,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"클래식 파인만","auth":"리처드 파인만, 랠프 레이턴","pub":"사이언스북스","yr":2018,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"한 번 읽으면 절대 잊을 수 없는 물리 교과서","auth":"이케스에 쇼타","pub":"시그마북스","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"형태의 기원","auth":"크리스토퍼 윌리엄스","pub":"이데아","yr":2023,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"환경은 걱정되지만 뭘 해야 할지 모르는 사람들을 위한 과학과 기술","auth":"한치환","pub":"플루토","yr":2022,"계열":[],"교과":[],"전공":["기계공학"]},{"nm":"1.4킬로그램의 우주, 뇌","auth":"정재승 외","pub":"사이언스북스","yr":2014,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"기초 로봇공학","auth":"오가와 코이치, 카토 료조","pub":"성안당","yr":2021,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"나는 사이보그가 되기로 했다","auth":"피터 스콧-모건","pub":"김영사","yr":2022,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"다빈치가 된 알고리즘","auth":"이재박","pub":"MID","yr":2018,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"다윈의 물고기","auth":"존 롱","pub":"플루토","yr":2017,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"데니스 홍, 상상을 현실로 만드는 법","auth":"데니스 홍","pub":"인플루엔셜","yr":2018,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"레고로 배우는 기계의 운동원리 152","auth":"김창량 ","pub":"메카피아","yr":2023,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"로봇 시대, 인간의 일","auth":"구본권","pub":"어크로스","yr":2020,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"로봇으로 철학하기","auth":"김숙","pub":"프리뷰","yr":2021,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"로봇은 교사를 대체할 것인가?","auth":"닐 셀윈","pub":"에듀니티","yr":2022,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"로봇은 인간을 지배할 수 있을까?","auth":"이종호","pub":"북카라반","yr":2023,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"로봇을 이기면 행복 지면 불행","auth":"일월","pub":"정환","yr":2023,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"로봇의 부상","auth":"마틴 포드","pub":"세종서적","yr":2016,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"로봇의 자리","auth":"전치형","pub":"이음","yr":2021,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"리얼 로봇공학자","auth":"박지은","pub":"가나출판사","yr":2018,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"메타 도구의 시대","auth":"최윤식","pub":"넥서스BIZ","yr":2021,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"법정에 출석한 인공지능","auth":"양희철","pub":"스리체어스","yr":2018,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"봇 이야기","auth":"닉 모나코, 새뮤얼 울리","pub":"한울아카데미 ","yr":2023,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"사이보그 시티즌","auth":"크리스 그레이","pub":"김영사","yr":2016,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"새로운 무의식","auth":"레오나르드 믈로디노프","pub":"까치","yr":2013,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"새로운 전쟁","auth":"폴 사레","pub":"커넥팅","yr":2021,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"신과 로봇","auth":"에이드리엔 메이어","pub":"을유문화사","yr":2020,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"십 대를 위한 영화 속 로봇인문학 여행","auth":"전승민","pub":"팜파스","yr":2020,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"예술과 인공지능","auth":"이재박","pub":"MID","yr":2021,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"인간은 필요 없다","auth":"제리 카플란","pub":"한스미디어","yr":2023,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"인공지능과 로봇의 윤리","auth":"고인석","pub":"세창출판사","yr":2022,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"인공지능과 미래사회: 인공지능시대 사회.윤리.문화","auth":"정보현","pub":"동문사","yr":2022,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"인지 도구","auth":"세실리아 헤이즈","pub":"형주","yr":2023,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"제4의 시대","auth":"바이런 리스","pub":"쌤앤파커스","yr":2020,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"햅틱스","auth":"리넷 존스","pub":"김영사","yr":2020,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"호모 데우스","auth":"유발 하라리","pub":"김영사","yr":2023,"계열":[],"교과":[],"전공":["로봇공학","역사"]},{"nm":"확률론적 로보틱스","auth":"세바스찬 스런 외","pub":"에이콘출판사","yr":2020,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"휴보, 세계 최고의 재난구조로봇","auth":"전승민","pub":"예문당","yr":2017,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"휴보이즘","auth":"전승민","pub":"MID","yr":2019,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"AI 경제","auth":"로저 부틀 ","pub":"세종연구원","yr":2020,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"AI로봇과 범죄","auth":"송기복","pub":"박영사","yr":2021,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"AI의 미래 생각하는 기계","auth":"토비 윌시","pub":"프리뷰","yr":2018,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"SF영화와 로봇 사회학","auth":"민경배","pub":"커뮤니케이션북스","yr":2016,"계열":[],"교과":[],"전공":["로봇공학"]},{"nm":"과학은 어렵지만 양자 역학은 알고 싶어","auth":"요비노리 다쿠미","pub":"한스미디어","yr":2022,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"그랜드 퀘스트 2024","auth":"이정동 외","pub":"포르체","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"기술전쟁","auth":"윤태성","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"김상욱의 양자 공부","auth":"김상욱","pub":"사이언스북스","yr":2017,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"넥스트 레볼루션","auth":"리처드 다베니","pub":"부키","yr":2018,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"데이터 인문학","auth":"김택우","pub":"한빛미디어","yr":2019,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"마법에서 과학으로: 자석과 스핀트로닉스","auth":"김갑진","pub":"이음","yr":2021,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"문과생도 이해하는 전기전자수학","auth":"야마시타 아키라","pub":"한빛아카데미","yr":2017,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"물질의 물리학","auth":"한정훈","pub":"김영사","yr":2020,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"미래의 물리학","auth":"미치오 카쿠","pub":"김영사","yr":2012,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"미술관에 간 물리학자","auth":"서민아","pub":"어바웃어북","yr":2020,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"미적분의 힘","auth":"스티븐 스트로가츠","pub":"해나무","yr":2021,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"반도체 삼국지","auth":"권석준","pub":"뿌리와이파리","yr":2022,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"반도체 오디세이","auth":"이승우","pub":"위너스북","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"반도체 인사이트 센서 전쟁","auth":"주병권 외","pub":"교보문고","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"반도체 제국의 미래","auth":"정인성","pub":"이레미디어","yr":2024,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"세상에서 가장 쉬운 과학 수업: 양자혁명","auth":"정완상","pub":"성림원북스","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"세상에서 가장 쉬운 과학 수업: 특수상대성이론","auth":"정완상","pub":"성림원북스","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"세상에서 가장 쉬운 양자역학 수업","auth":"리먀오","pub":"더숲","yr":2018,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"세상에서 가장 쉬운 재미있는 물리","auth":"미사와 신야","pub":"미디어숲","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"수식 없이 술술 양자물리","auth":"쥘리앙 보르로프","pub":"북스힐","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"수학이 필요한 순간","auth":"김민형","pub":"인플루엔셜","yr":2018,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"아는 만큼 보이는 세상: 물리편","auth":"가와무라 야스후미","pub":"유노책주","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"양자역학 쫌 아는 10대","auth":"고재현 ","pub":"풀빛","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"양자역학이란 무엇인가","auth":"마이클 워커","pub":"처음북스","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"어떻게 물리학을 사랑하지 않을 수 있을까?","auth":"짐 알칼릴리","pub":"월북","yr":2022,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"자율주행차와 반도체의 미래","auth":"권영화","pub":"이코노미북스","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"재밌어서 밤새읽는 물리 이야기","auth":"사마키 다케오","pub":"더숲","yr":2013,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"전기차 첨단기술 교과서","auth":"톰 덴튼","pub":"보누스","yr":2021,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"전자 정복","auth":"데릭 청, 에릭 브랙","pub":"지식의날개","yr":2015,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"진짜 하루만에 이해하는 반도체 산업","auth":"박진성","pub":"티더블유아이지","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"청소년을 위한 이것이 인공지능이다","auth":"김명락","pub":"슬로디미디어","yr":2022,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"칩 대결","auth":"인치밍","pub":"알에이치코리아","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"칩워, 누가 반도체 전쟁의 최후 승자가 될 것인가","auth":"크리스 밀러","pub":"부키","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"퀀텀스토리","auth":"짐 배것","pub":"반니","yr":2023,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"포스트 모빌리티","auth":"차두원 외","pub":"위즈덤하우스","yr":2022,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"해킹 일렉트로닉스","auth":"사이먼 몽크","pub":"제이펍","yr":2018,"계열":[],"교과":[],"전공":["전기전자공학"]},{"nm":"가볍게 읽는 유기화학","auth":"사이토 가쓰히로","pub":"북스힐","yr":2023,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"걱정 많은 어른들을 위한 화학 이야기","auth":"윤정인","pub":"푸른숲","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"곽재식의 먹는 화학 이야기","auth":"곽재식","pub":"요다","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"나노 화학","auth":"장홍제","pub":"휴머니스트","yr":2023,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"머릿속에 쏙쏙! 원소 노트","auth":"도쿄대학교 사이언스 커뮤니케이션 동아리 CAST","pub":"시그마북스","yr":2020,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"모든 것에 화학이 있다","auth":"케이트 비버도프","pub":"문학수첩","yr":2023,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"미술관에 간 화학자: 두번째 이야기","auth":"전창림","pub":"어바웃어북","yr":2019,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"배터리 전쟁","auth":"루카스 베드나르스키","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"생활 속의 화학","auth":"W. 릭스너 외","pub":"전파과학사","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"세계사를 바꾼 화학 이야기","auth":"오미야 오사무","pub":"사람과나무사이","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"세상을 바꾸는 반응","auth":"시어도어 그레이","pub":"다른","yr":2018,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"세상을 바꾼 화학","auth":"원정현","pub":"리베르스쿨","yr":2021,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"수소 혁명: 석유 시대의 종말과 세계 경제의 미래","auth":"제러미 리프킨","pub":"민음사","yr":2020,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"아톰 익스프레스","auth":"조진호","pub":"위즈덤하우스","yr":2018,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"알기 쉬운 고분자 이야기","auth":"박오옥","pub":"자유아카데미","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"엑스맨 주식회사","auth":"닥터 스코, 김덕근","pub":"들녘","yr":2020,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"역사가 묻고 화학이 답하다","auth":"장홍제","pub":"지상의책","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"역사를 바꾼 17가지 화학 이야기 1","auth":"페니 르 쿠터, 제이 버레슨","pub":"사이언스북스","yr":2014,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"오늘의 화학","auth":"조지 자이던","pub":"시공사","yr":2021,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"우리는 어떻게 화학 물질에 중독되는가","auth":"로랑 슈발리에","pub":"흐름출판","yr":2017,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"원소가 뭐길래","auth":"장홍제","pub":"다른","yr":2017,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"원소의 이름","auth":"피터 워더스","pub":"윌북","yr":2021,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"이공학을 위한 무기화학 강의","auth":"이순원, 권영욱","pub":"사이플러스","yr":2021,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"이런 화학이라면 포기하지 않을 텐데","auth":"김소환","pub":"보누스","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"이렇게 재밌는 화학, 왜 몰랐을까?","auth":"천웨이쥔","pub":"북스힐","yr":2023,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"이차전지 승자의 조건","auth":"정경윤 외","pub":"길벗","yr":2023,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"이토록 재밌는 화학 이야기","auth":"사마키 다케오","pub":"반니","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"인간이 만든 물질, 물질이 만든 인간","auth":"아이니사 라미레즈","pub":"김영사","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"주기율표를 읽는 시간","auth":"김병민","pub":"동아시아","yr":2020,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"처음부터 화학이 이렇게 쉬웠다면","auth":"사마키 다케오","pub":"한국경제신문","yr":2021,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"탄소중립 수소혁명","auth":"이순형","pub":"쇼팽의서재","yr":2022,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"하루 한 권, 일상 속의 화학 물질","auth":"사마키 다케오, 잇시키 겐지","pub":"드루","yr":2023,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"화학물질의 습격, 위험한 시대를 사는 법","auth":"계명찬","pub":"코리아닷컴","yr":2018,"계열":[],"교과":[],"전공":["화학공학"]},{"nm":"1페이지 마케팅 플랜","auth":" 앨런 딥","pub":"알파미디어","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"경영의 본질","auth":"프레드문트 말릭","pub":"센시오","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"고객이 달라졌다","auth":"현성운","pub":"포르체","yr":2020,"계열":[],"교과":[],"전공":["경영"]},{"nm":"괴물 같은 기업 키엔스를 배워라","auth":"니시오카 안누","pub":"더퀘스트","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"구글의 아침은 자유가 시작된다","auth":"라즐로 복","pub":"알에이치코리아","yr":2021,"계열":[],"교과":[],"전공":["경영"]},{"nm":"권력을 경영하는 7가지 원칙","auth":"제프리 페퍼","pub":"비즈니스북스","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"글로벌 클래스","auth":"에런 맥대니얼, 클라우스 베하게","pub":"한빛비즈","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"기묘한 이커머스 이야기","auth":"기묘한","pub":"프리덤북스","yr":2021,"계열":[],"교과":[],"전공":["경영"]},{"nm":"나는 장사의 신이다.","auth":"은현장","pub":"떠오름","yr":2021,"계열":[],"교과":[],"전공":["경영"]},{"nm":"뇌, 욕망의 비밀을 풀다","auth":"한스-게오르크 호이젤","pub":"비즈니스북스","yr":2019,"계열":[],"교과":[],"전공":["경영"]},{"nm":"다이브 딥","auth":"박선희","pub":"알에이치코리아","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"더 플로","auth":"안유화","pub":"경이로움","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"디즈니만이 하는 것","auth":"로버트 아이거","pub":"쌤앤파커스","yr":2020,"계열":[],"교과":[],"전공":["경영"]},{"nm":"머니 트렌드 2024","auth":"김도윤 외","pub":"북모먼트","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"미래관찰자의 살아 있는 아이디어","auth":"서울대학교 국가미래전략원","pub":"포르체","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"믹스","auth":"안성은","pub":"더퀘스트","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"반도체 열전","auth":"유웅환","pub":"비즈니스맵","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"백종원의 장사 이야기","auth":"백종원","pub":"알에이치코리아","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"보랏빛 소가 온다","auth":"세스 고딘","pub":"쌤앤파커스","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"비즈니스 리프레임","auth":"이연주","pub":"라온북","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"비즈니스 협상론","auth":"김병국","pub":"알에이치코리아","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"삼성과 효도경영","auth":"문봉수","pub":"북랩","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"샘 올트먼의 생각들","auth":"스탠리 최 외","pub":"여의도책방","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"세상 모든 창업가가 묻고 싶은 질문들","auth":"토머스 아이젠만","pub":"비즈니스북스","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"세컨드 펭귄","auth":"임승현","pub":"서사원","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"소비자의 마음","auth":"멜리나 파머","pub":"사람in","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"순서 파괴","auth":"콜린 브라이어, 빌 카","pub":"다산북스","yr":2021,"계열":[],"교과":[],"전공":["경영"]},{"nm":"슈독","auth":" 필 나이트","pub":"사회평론","yr":2016,"계열":[],"교과":[],"전공":["경영"]},{"nm":"스타벅스, 커피 한 잔에 담긴 성공신화","auth":"하워드 슐츠, 도리 존스 양","pub":"김영사","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"스티브 잡스","auth":"월터 아이작슨","pub":"민음사","yr":2015,"계열":[],"교과":[],"전공":["경영"]},{"nm":"스틱","auth":"칩 히스, 댄 히스","pub":"웅진지식하우스","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"시대예보:핵개인의 시대","auth":"송길영","pub":"교보문고","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"신상품","auth":"천지윤 외","pub":"북스톤","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"아메바 경영","auth":"이나모리 가즈오","pub":"한국경제신문사","yr":2017,"계열":[],"교과":[],"전공":["경영"]},{"nm":"얼굴 없는 중개자들","auth":"하비에르 블라스, 잭 파시","pub":"알키","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"월마트, 두려움 없는 도전","auth":"샘 월턴, 존 휴이","pub":"라이팅하우스","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"이것은 작은 브랜드를 위한 책","auth":"이근상","pub":"몽스북","yr":2021,"계열":[],"교과":[],"전공":["경영"]},{"nm":"인터널 커뮤니케이션","auth":"이연재","pub":"커뮤니케이션북스","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"일론머스크","auth":"월터 아이작슨","pub":"21세기북스","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"일의 격","auth":"신수정","pub":"턴어라운드","yr":2021,"계열":[],"교과":[],"전공":["경영"]},{"nm":"일터의 설계자들","auth":"나하나","pub":"웨일북","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"주식회사 이야기","auth":"이준일","pub":"이콘","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"최고의 조직","auth":"김성준","pub":"포르체","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"취향을 설계하는 곳, 츠타야","auth":"마스다 무네아키","pub":"위즈덤하우스","yr":2017,"계열":[],"교과":[],"전공":["경영"]},{"nm":"한국상인, 중국상인, 일본상인","auth":"이영호","pub":"스노우폭스북스","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"AI로 브랜딩하다","auth":"서지영, 임승철","pub":"매일경제신문사","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"B2B 경영, 훅하고 딜하라","auth":"배재훈","pub":"포르체","yr":2022,"계열":[],"교과":[],"전공":["경영"]},{"nm":"Z세대 트렌드 2024","auth":"대학내일20대연구소","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["경영"]},{"nm":"10대를 위한 방과 후 주식 특강","auth":"박성현","pub":"다림","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"1일 1단어 1분으로 끝내는 금융공부","auth":"이혜경","pub":"글담","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"1일 1장 뽑아 쓰는 냅킨 경제학","auth":"티나 헤이","pub":"더퀘스트","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"가난한 미국 부유한 중국","auth":"김연규","pub":"라의눈","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"가짜 노동","auth":"데니스 뇌르마르크, 아네르스 포그 옌센","pub":"자음과모음","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"경기순환 알고 갑시다","auth":"김영익","pub":"위너스북","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"경제기사 궁금증 300문 300답","auth":"곽해선","pub":"혜다","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"경제학 콘서트 1","auth":"팀 하포드","pub":"웅진지식하우스","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"경제학이 필요한 순간","auth":"김현철","pub":"김영사","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"국제거래와 환율 쫌 아는 10대","auth":"석혜원","pub":"풀빛","yr":2019,"계열":[],"교과":[],"전공":["경제"]},{"nm":"금리의 역습","auth":"에드워드 챈슬러","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"나쁜 사마리아인들","auth":"장하준","pub":"부키","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"넛지: 파이널 에디션","auth":"리처드 H. 탈러, 캐스 R. 선스타인","pub":"리더스북","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"노이즈: 생각의 잡음","auth":"대니얼 카너먼 외","pub":"김영사","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"다시, 케인스","auth":" 존 메이너드 케인스 외","pub":"포레스트북스","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"당신의 경제 IQ를 높여라","auth":"한순구","pub":"삼성글로벌리서치","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"대한민국 돈의 역사","auth":"홍춘욱","pub":"상상스퀘어","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"대한민국에서 가장 쉽게 쓴 민법책","auth":"오수현","pub":"시원북스","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"도넛 경제학","auth":"케이트 레이워스","pub":"학고재","yr":2018,"계열":[],"교과":[],"전공":["경제"]},{"nm":"돈으로 살 수 없는 것들","auth":"마이클 샌델","pub":"와이즈베리","yr":2012,"계열":[],"교과":[],"전공":["경제"]},{"nm":"메타버스 유토피아","auth":"마크 반 리메남","pub":"21세기북스","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"미래를 읽는 문화경제 트렌드","auth":"최연구","pub":"중앙경제평론사","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"밥 먹여주는 경제학","auth":"셰종보","pub":"더페이지","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"벤 버냉키의 21세기 통화 정책","auth":"벤 S. 버냉키","pub":"상상스퀘어","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"변절 빌런의 암호화폐 경제학","auth":"정재웅","pub":"책밥","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"부자 아빠 가난한 아빠1","auth":"로버트 기요사키","pub":"민음인","yr":2018,"계열":[],"교과":[],"전공":["경제"]},{"nm":"부자의 그릇","auth":"이즈미 마사토","pub":"다산북스","yr":2020,"계열":[],"교과":[],"전공":["경제"]},{"nm":"블록체인과 코인 누가 돈을 버는가","auth":"예자선","pub":"지식과감성#","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"세계시민이 된 실험경제반 아이들","auth":"김나영","pub":"리틀에이","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"세계지도를 펼치면 돈의 흐름이 보인다","auth":"박정호","pub":"반니","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"앨빈 토플러 청소년 부의 미래","auth":"앨빈 토플러, 하이디 토플러","pub":"청림출판","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"예정된 미래","auth":"이현훈","pub":"파지트","yr":2022,"계열":[],"교과":[],"전공":["경제"]},{"nm":"왜 부자만 더 부유해질까","auth":"해들리 다이어, 미첼 버나드","pub":"아울북","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"외계어 없이 이해하는 암호화폐","auth":"송범근","pub":"책비","yr":2018,"계열":[],"교과":[],"전공":["경제"]},{"nm":"이강국의 경제 EXIT","auth":"이강국","pub":"책세상","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"일본이 온다","auth":"김현철","pub":"쌤앤파커스","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"장하준의 경제학 레시피","auth":"장하준","pub":"부키","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"지방소멸","auth":"마스다 히로야","pub":"와이즈베리","yr":2015,"계열":[],"교과":[],"전공":["경제"]},{"nm":"지적 대화를 위한 넓고 얕은 지식 1","auth":"채사장","pub":"웨일북","yr":2020,"계열":[],"교과":[],"전공":["경제"]},{"nm":"챗GPT가 내 생각을 훔친다면","auth":"김미주","pub":"책폴","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"청소년을 위한 위대한 경제학 고전 25권을 1권으로 읽는 책","auth":"홍기훈","pub":"빅피시","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"초강달러시대,돈의 흐름","auth":"홍재화","pub":"포르체","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"타임라인 경제교실","auth":"태지원","pub":"동녘","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"화폐의 미래","auth":"에스와르 S. 프라사드","pub":"김영사","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"AI 이후의 세계","auth":"헨리 키신저 외","pub":"윌북","yr":2023,"계열":[],"교과":[],"전공":["경제"]},{"nm":"1인 미디어","auth":"변용수","pub":"커뮤니케이션북스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"AI 저널리즘","auth":"박창섭","pub":"두리반","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"CIA 분석가가 알려 주는 가짜 뉴스의 모든 것","auth":"신디 L. 오티스","pub":"원더박스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"OTT 스토리텔링 생존 공식","auth":"김공숙 외","pub":"북코리아","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"OTT시대 스포츠 보편적 시청권","auth":"신삼수 외","pub":"한울","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"SNS와 스마트폰 중독 어떻게 해결할까?","auth":"김대경 외","pub":"동아엠앤비","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"감정과 미디어","auth":"나은영","pub":"컬처룩","yr":2021,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"광고 리터러시","auth":"안순태","pub":"한나래","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"근데 에디터는 무슨 일 해요?","auth":"박의나, 윤경민","pub":"고호콘텐츠","yr":2021,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"뉴욕타임스 읽어주는 여자","auth":"박세정","pub":"씽크스마트","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"디지털 세대의 아날로그 양육자들","auth":"소니아 리빙스턴, 얼리샤 블럼-로스","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"디지털 시대 영상 문화와 윤리","auth":"홍석경 외","pub":"컬처룩","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"딥페이크의 얼굴","auth":"이소은, 최순욱","pub":"스리체어스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"랜선 사회","auth":"에이미 S. 브루크먼","pub":"한빛미디어","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"문화산업과 미디어콘텐츠","auth":"구문모 외","pub":"시간의물레","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"뮤직비디오의 이해","auth":"김진곤","pub":"커뮤니케이션북스","yr":2018,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"미디어 리터러시","auth":"이현주, 이현옥","pub":"북스타","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"미디어, 노동인권을 말하다","auth":"진선미","pub":"메이킹북스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"미디어, 디지털 세상을 잇다","auth":"주형일","pub":"한국문학사","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"미디어와 홍보","auth":"송의호","pub":"한국학술정보","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"미디어의 역사","auth":"자크 아탈리","pub":"책과함께","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"배리어프리 영상제작론","auth":"김정희","pub":"산지니","yr":2018,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"서사의 위기","auth":"한병철","pub":"다산초당","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"소셜 미디어 프리즘","auth":"크리스 베일","pub":"상상스퀘어","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"소셜미디어는 인생의 낭비일까요?","auth":"김보미","pub":"서해문집","yr":2018,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"숏폼 기획 아이디어","auth":"연희승","pub":"박영사","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"시선을 사로잡는 매력적인 영상 만들기","auth":"강수석","pub":"북핀","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"언론을 상대하는 법","auth":"신상진","pub":"이담북스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"언론자유와 정치철학","auth":"손영준","pub":"박영사","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"언커머셜: 한국 상업사진, 1984년 이후","auth":"강혜원 외","pub":"워크룸프레스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"여론조사, 모르면 말하지 마세요","auth":"김현태","pub":"미다스북스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"연결하는 소설: 미디어로 만나는 우리","auth":"김애란 외","pub":"창비교육","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"영상은 움직이지 않는다","auth":"이훈희","pub":"책과나무","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"우리는 도전을 즐겼다","auth":"박관우 외","pub":"생각나눔","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"위험, 사회, 미디어","auth":"김용찬 외","pub":"컬처룩","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"인공지능 시대의 미디어 윤리","auth":"박아란","pub":"커뮤니케이션북스","yr":2022,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"잡지 만드는 법","auth":"박지수","pub":"유유","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"장면들","auth":"손석희","pub":"창비","yr":2021,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"Chalkak 찰칵 03","auth":"찰칵 편집부","pub":"엘로퀀스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"챗GPT 시대, 청소년을 위한 미디어 탐구","auth":"이창호","pub":"지금","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"출판기획의 한계를 넘어","auth":"이시우","pub":"투데이북스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"클로징 멘트","auth":"조재익","pub":"하양인","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"파피루스에서 전자책까지 모든 책의 역사","auth":"우베 요쿰","pub":"마인드큐브","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"패션, 영화를 디자인하다","auth":"진경옥","pub":"산지니","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"프리한 10대 미디어 프리","auth":"강병철","pub":"푸른들녘","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"플랫폼 내러티브","auth":"권승태","pub":"커뮤니케이션북스","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"플레이밍 사회","auth":"이토 마사아키","pub":"북바이북","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"한국영화가 사라진다","auth":"이승연","pub":"바틀비","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"현대사회와 미디어커뮤니케이션","auth":"한국언론정보학회","pub":"한울","yr":2023,"계열":[],"교과":[],"전공":["미디어"]},{"nm":"101 세계","auth":"구정은, 이지선","pub":"푸른들녘","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"10대를 위한 총균쇠 수업","auth":"김정진","pub":"넥스트씨","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"30개 도시로 읽는 세계사","auth":"조 지무쇼","pub":"다산초당","yr":2020,"계열":[],"교과":[],"전공":["역사"]},{"nm":"가장 쉬운 역사 첫걸음","auth":"이영","pub":"동양북스","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"개인은 역사를 바꿀 수 있는가","auth":"마거릿 맥밀런","pub":"산처럼","yr":2016,"계열":[],"교과":[],"전공":["역사"]},{"nm":"경성의 화가들, 근대를 거닐다: 북촌편","auth":"황정수 ","pub":"푸른역사","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"경이로운 역사 콘서트","auth":"그레그 제너","pub":"상상스퀘어","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"공공역사를 실천 중입니다","auth":"이하나 외","pub":"푸른역사","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"교양인을 위한 역사학 교실","auth":"윤진석","pub":"이른비","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"그들은 왜 최후의 승자가 되지 못했나","auth":"한순구","pub":"삼성글로벌리서치","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"논쟁으로 읽는 한국 현대사","auth":"김호기, 박태균","pub":"메디치미디어","yr":2019,"계열":[],"교과":[],"전공":["역사"]},{"nm":"농경의 배신","auth":"제임스 C. 스콧","pub":"책과함께","yr":2019,"계열":[],"교과":[],"전공":["역사"]},{"nm":"당신의 역사가 역사를 만날 때","auth":"임라원","pub":"모길비","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"독일사 산책","auth":"닐 맥그리거","pub":"옥당","yr":2016,"계열":[],"교과":[],"전공":["역사"]},{"nm":"뜨거운 지구, 역사를 뒤흔들다","auth":"브라이언 페이건","pub":"씨마스21","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"마주 보는 역사수업","auth":"전국역사교사모임, 일본역사교육자협의회","pub":"휴머니스트","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"메트로폴리스","auth":"벤 윌슨","pub":"매일경제신문사","yr":2021,"계열":[],"교과":[],"전공":["역사"]},{"nm":"문화로 읽는 세계사","auth":"주경철","pub":"사계절","yr":2015,"계열":[],"교과":[],"전공":["역사"]},{"nm":"문화인류학으로 보는 동아시아","auth":"가미즈루 히사히코 외","pub":"눌민","yr":2021,"계열":[],"교과":[],"전공":["역사"]},{"nm":"발밑의 세계사","auth":"이동민","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"세계사를 결정짓는 7가지 힘","auth":"모토무라 료지","pub":"사람과나무사이","yr":2020,"계열":[],"교과":[],"전공":["역사"]},{"nm":"세상 모든 것의 기원","auth":"강인욱","pub":"흐름출판","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"세상을 떠들썩하게 만든 세기의 재판 이야기","auth":"장보람","pub":"팜파스","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"식탁 위의 세계사","auth":"이영숙","pub":"창비","yr":2012,"계열":[],"교과":[],"전공":["역사"]},{"nm":"신친일파","auth":"호사카 유지","pub":"봄이아트북스","yr":2020,"계열":[],"교과":[],"전공":["역사"]},{"nm":"실크로드 세계사","auth":"피터 프랭코판","pub":"책과함께","yr":2017,"계열":[],"교과":[],"전공":["역사"]},{"nm":"썬킴의 거침없는 세계사","auth":"썬킴","pub":"지식의숲","yr":2021,"계열":[],"교과":[],"전공":["역사"]},{"nm":"역사 선생님이 들려주는 동아시아 맞수 열전","auth":"전국역사교사모임","pub":"북멘토","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"왜 역사를 배워야 할까?","auth":"샘 와인버그","pub":"휴머니스트","yr":2019,"계열":[],"교과":[],"전공":["역사"]},{"nm":"우리 역사 속 전염병","auth":"신병주","pub":"매일경제신문사","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"울게 되는 한국사","auth":"김재원","pub":"빅피시","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"이슬람 학교 1, 2","auth":"이희수","pub":"청아출판사","yr":2015,"계열":[],"교과":[],"전공":["역사"]},{"nm":"있는 그대로 인도","auth":"김기상","pub":"초록비책공방","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"조선 미술관","auth":"탁현규","pub":"블랙피쉬","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"지식의 지도","auth":"바이얼릿 몰러","pub":"마농지","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"진실의 흑역사","auth":"톰 필립스","pub":" 윌북","yr":2020,"계열":[],"교과":[],"전공":["역사"]},{"nm":"질문하는 역사","auth":"주경철","pub":"산처럼","yr":2021,"계열":[],"교과":[],"전공":["역사"]},{"nm":"처음 읽는 돈의 세계사","auth":"미야자키 마사카츠","pub":"탐나는책","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"처음 읽는 미국사","auth":"전국역사교사모임","pub":"휴머니스트","yr":2018,"계열":[],"교과":[],"전공":["역사"]},{"nm":"초록색 옷을 입은 사람들","auth":"김종성","pub":"유아이북스","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"최소한의 한국사","auth":"최태성","pub":"프런트페이지","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"칼날 위의 역사","auth":"이덕일","pub":"인문서원","yr":2016,"계열":[],"교과":[],"전공":["역사"]},{"nm":"키워드 동남아","auth":"강희정 외","pub":"한겨레출판","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"팬데믹 시대에 경계를 바라보다","auth":"차용구 외 ","pub":"소명출판","yr":2022,"계열":[],"교과":[],"전공":["역사"]},{"nm":"편지로 보는 은밀한 세계사","auth":"송영심","pub":"팜파스","yr":2023,"계열":[],"교과":[],"전공":["역사"]},{"nm":"호모 루덴스","auth":"요한 하위징아 ","pub":"연암서가","yr":2018,"계열":[],"교과":[],"전공":["역사"]},{"nm":"12가지 인생의 법칙","auth":"조던 B. 피터슨","pub":"메이븐","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"감정 어휘","auth":"유선경","pub":"앤의서재","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"감정이라는 세계","auth":"레온 빈트샤이트","pub":"웅진지식하우스","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"게으른 완벽주의자를 위한 심리학","auth":"헤이든 핀치","pub":"시크릿하우스","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"겸손한 공감","auth":"김병수","pub":"더퀘스트","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"괴롭힘은 어떻게 뇌를 망가뜨리는가","auth":"제니퍼 프레이저","pub":"심심","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"그릿","auth":"앤절라 더크워스","pub":"비즈니스북스","yr":2019,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"기회의 심리학","auth":"바버라 블래츨리","pub":"안타레스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"나는 왜 내 마음이 버거울까?","auth":"유영서","pub":"미래의창","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"나는 왜 집중하지 못하는가","auth":"반건호","pub":"라이프앤페이지","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"나르시시스트 관계 수업","auth":"브렌다 스티븐스","pub":"유노라이프","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"나를 다 안다는 착각","auth":"카렌 호나이","pub":"페이지2","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"나를 지키는 관계가 먼저입니다","auth":"안젤라 센","pub":"쌤앤파커스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"나를 지키는 관계의 기술","auth":"네드라 글로버 타와브","pub":"매일경제신문사","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"내가 나를 치유하는 시간","auth":"김주수","pub":"프로방스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"내향인을 위한 심리학 수업","auth":"최재훈","pub":"미래의창","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"당신에게 무슨 일이 있었나요","auth":"브루스 D. 페리, 오프라 윈프리","pub":"부키","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"당신이 알던 MBTI는 진짜 MBTI가 아니다","auth":"고영재","pub":"인스피레이션","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"대화력의 비밀","auth":"황시투안","pub":"미디어숲","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"도둑맞은 집중력","auth":"요한 하리","pub":"어크로스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"등교거부 심리치료","auth":"성태훈","pub":"학지사","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"마음 가면","auth":"브레네 브라운","pub":"웅진지식하우스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"마음을 돌보는 뇌과학","auth":"안데르스 한센","pub":"한국경제신문","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"마음의 여섯 얼굴","auth":"김건종","pub":"에이도스","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"마음의 지혜","auth":"김경일","pub":"포레스트북스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"마음이 아니라 뇌가 불안한 겁니다","auth":"다니엘 G. 에이멘","pub":"위즈덤하우스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"마음의 짐을 안고 있는 당신에게","auth":"나이토 요시히토","pub":"김영사","yr":2021,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"매우 예민한 사람들을 위한 상담소","auth":"전홍진","pub":"한겨레출판","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"미래의 나를 구하러 갑니다","auth":"변지영","pub":"더퀘스트","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"반려동물과 이별한 사람을 위한 책","auth":"이학범","pub":"포르체","yr":2021,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"변증법 행동치료","auth":"마샤 M. 리네한","pub":"학지사","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"상처받지 않는 영혼","auth":"마이클 A. 싱어","pub":"라이팅하우스","yr":2014,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"손 안에 갇힌 사람들","auth":"니컬러스 카다라스","pub":"흐름출판","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"심리 대화술","auth":"이노우에 도모스케","pub":"밀리언서재","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"생각이 너무 많은 어른들을 위한 심리학","auth":"김혜남","pub":"메이븐","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"세계 심리학 필독서 30","auth":"사토 다쓰야","pub":"센시오","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"씽킹 101","auth":"안우경","pub":"흐름출판","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"우리는 여전히 삶을 사랑하는가","auth":"에리히 프롬","pub":"김영사","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"우울할 땐 뇌과학","auth":"앨릭스 코브","pub":"심심","yr":2018,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"인정욕구","auth":"에노모토 히로아키","pub":"피카","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"제정신이라는 착각","auth":"필리프 슈테르처","pub":"김영사","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"좋은 사람이 되는 것은 왜 어려운가","auth":"아르민 팔크","pub":"김영사","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"정신분석 입문","auth":"지크문트 프로이트","pub":"오늘의책","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"집단 착각","auth":"토드 로즈","pub":"21세기북스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"참을 수 없이 불안할 때, 에리히 프롬","auth":"박찬국","pub":"21세기북스","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"최선의 고통","auth":"폴 블룸","pub":"알에이치코리아","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"칼 융 무의식의 심리학","auth":"칼 구스타프 융","pub":"부글북스","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"타인의 마음","auth":"김경일, 사피엔스 스튜디오","pub":"샘터","yr":2022,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"파리의 심리학 카페","auth":"모드 르안","pub":"클랩북스","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]},{"nm":"퓨처 셀프","auth":"벤저민 하디","pub":"상상스퀘어","yr":2023,"계열":[],"교과":[],"전공":["상담심리"]}];
+
+// ── 상태
+const 계열LIST=['인문','사회','자연','공학','의약','예체능','교육'];
+const 교과LIST=['국어','영어','수학','과학','도덕'];
+const 전공LIST=['의학_의예','의학_한의예','의학_치의예','의학_수의예','약학','간호','생명','환경','컴퓨터공학','소프트웨어공학','기계공학','로봇공학','전기전자공학','화학공학','경영','경제','미디어','역사','상담심리'];
+const 전공LABELS={'의학_의예':'의학(의예)','의학_한의예':'한의예','의학_치의예':'치의예','의학_수의예':'수의예','약학':'약학','간호':'간호','생명':'생명과학','환경':'환경','컴퓨터공학':'컴퓨터','소프트웨어공학':'SW공학','기계공학':'기계','로봇공학':'로봇','전기전자공학':'전기전자','화학공학':'화공','경영':'경영','경제':'경제','미디어':'미디어','역사':'역사','상담심리':'상담심리'};
+
+const SPINE_COLORS={
+  '인문':'#3C3489','사회':'#1D9E75','자연':'#0F6E56','공학':'#D85A30',
+  '의약':'#E11D48','예체능':'#D4537E','교육':'#993556',
+  '의학_의예':'#E11D48','의학_한의예':'#059669','의학_치의예':'#9333ea',
+  '의학_수의예':'#0891B2','약학':'#185FA5','간호':'#0891B2',
+  '생명':'#15803d','환경':'#0F6E56',
+  '컴퓨터공학':'#2563EB','소프트웨어공학':'#7C3AED','기계공학':'#D85A30',
+  '로봇공학':'#0D9488','전기전자공학':'#2563EB','화학공학':'#CA8A04',
+  '경영':'#7C3AED','경제':'#9333ea','미디어':'#4338CA',
+  '역사':'#92400E','상담심리':'#065F46',
+  '국어':'#B91C1C','영어':'#0369A1','수학':'#1D4ED8','과학':'#047857','도덕':'#D97706',
+};
+
+let selFilter={계열:[], 교과:[], 전공:[]};
+let sortMode='title', viewMode='grid';
+let yrMin=1973, yrMax=2024;
+let filtered=[], showN=80;
+let searchQ='';
+
+// ── 초기화
+document.getElementById('totalCount').textContent=BOOKS.length.toLocaleString();
+document.getElementById('rangeMin').min=1973;
+document.getElementById('rangeMax').max=2024;
+
+// 계열 칩 렌더
+document.getElementById('f-계열').innerHTML=계열LIST.map(c=>
+  `<span class="fchip" id="fc-계열-${c}" onclick="toggleFilter('계열','${c}')">${c}</span>`
+).join('');
+document.getElementById('f-교과').innerHTML=교과LIST.map(c=>
+  `<span class="fchip" id="fc-교과-${c}" onclick="toggleFilter('교과','${c}')">${c}</span>`
+).join('');
+document.getElementById('f-전공').innerHTML=전공LIST.map(c=>
+  `<span class="fchip" id="fc-전공-${c}" onclick="toggleFilter('전공','${c}')">${전공LABELS[c]||c}</span>`
+).join('');
+
+function toggleFilter(type, val){
+  const arr=selFilter[type];
+  const idx=arr.indexOf(val);
+  if(idx>=0)arr.splice(idx,1); else arr.push(val);
+  document.getElementById('fc-'+type+'-'+val).classList.toggle('on', arr.includes(val));
+  applyAll();
+}
+function clearFilter(type){
+  selFilter[type]=[];
+  document.querySelectorAll(`[id^="fc-${type}-"]`).forEach(el=>el.classList.remove('on'));
+  applyAll();
+}
+function resetYear(){yrMin=1999;yrMax=2024;document.getElementById('rangeMin').value=1973;document.getElementById('rangeMax').value=2024;updateYrUI();applyAll();}
+function resetAll(){clearFilter('계열');clearFilter('교과');clearFilter('전공');resetYear();document.getElementById('searchInput').value='';searchQ='';applyAll();}
+
+function onRangeMin(){
+  yrMin=parseInt(document.getElementById('rangeMin').value);
+  if(yrMin>yrMax){yrMin=yrMax;document.getElementById('rangeMin').value=yrMin;}
+  updateYrUI();applyAll();
+}
+function onRangeMax(){
+  yrMax=parseInt(document.getElementById('rangeMax').value);
+  if(yrMax<yrMin){yrMax=yrMin;document.getElementById('rangeMax').value=yrMax;}
+  updateYrUI();applyAll();
+}
+function updateYrUI(){
+  document.getElementById('yrMin').textContent=yrMin;
+  document.getElementById('yrMax').textContent=yrMax;
+}
+
+// ── 정렬/뷰 토글
+function setSort(m){
+  sortMode=m;
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('s-'+m).classList.add('on');
+  applyAll();
+}
+function setView(m){
+  viewMode=m;
+  const grid=document.getElementById('bookGrid');
+  grid.className='book-grid'+(m==='list'?' list':'');
+  document.querySelectorAll('.view-btn').forEach(b=>{b.classList.remove('on');b.querySelector('svg').setAttribute('stroke','#555');});
+  const btn=document.getElementById('v-'+m);
+  btn.classList.add('on');
+  btn.querySelector('svg').setAttribute('stroke','#fff');
+  render();
+}
+
+// ── 필터+정렬
+function applyAll(){
+  searchQ=document.getElementById('searchInput').value.trim();
+  const q=searchQ.toLowerCase();
+  filtered=BOOKS.filter(b=>{
+    // 검색어
+    if(q&&!b.nm.toLowerCase().includes(q)&&!b.auth.toLowerCase().includes(q)&&!b.pub.toLowerCase().includes(q))return false;
+    // 계열
+    if(selFilter.계열.length&&!selFilter.계열.some(c=>b.계열.includes(c)))return false;
+    // 교과
+    if(selFilter.교과.length&&!selFilter.교과.some(c=>b.교과.includes(c)))return false;
+    // 전공
+    if(selFilter.전공.length&&!selFilter.전공.some(c=>b.전공.includes(c)))return false;
+    // 출판년도
+    if(b.yr>0&&(b.yr<yrMin||b.yr>yrMax))return false;
+    return true;
+  });
+  // 정렬
+  if(sortMode==='title')filtered.sort((a,b)=>a.nm.localeCompare(b.nm,'ko'));
+  else if(sortMode==='year')filtered.sort((a,b)=>(b.yr||0)-(a.yr||0));
+  else if(sortMode==='auth')filtered.sort((a,b)=>a.auth.localeCompare(b.auth,'ko'));
+  showN=80;
+  document.getElementById('resultCount').textContent=filtered.length.toLocaleString();
+  document.getElementById('showCount').textContent=Math.min(filtered.length,showN).toLocaleString();
+  render();
+}
+
+function loadMore(){showN+=50;render();}
+
+// ── 렌더
+function hl(text){
+  if(!searchQ)return text;
+  const esc=searchQ.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return text.replace(new RegExp('('+esc+')','gi'),'<span class="hl">$1</span>');
+}
+
+function getCats(b){
+  const cats=[];
+  b.계열.forEach(c=>cats.push({t:'계열',v:c}));
+  b.교과.forEach(c=>cats.push({t:'교과',v:c}));
+  b.전공.forEach(c=>cats.push({t:'전공',v:c}));
+  return cats;
+}
+function getSpineColor(b){
+  const all=[...b.계열,...b.교과,...b.전공];
+  for(const c of all){if(SPINE_COLORS[c])return SPINE_COLORS[c];}
+  return '#0D2B6E';
+}
+function catHtml(b, max=3){
+  const cats=getCats(b).slice(0,max);
+  return cats.map(c=>`<span class="bcat bcat-${c.t}">${c.v==='의학_의예'?'의학':c.v==='소프트웨어공학'?'SW':c.v}</span>`).join('');
+}
+
+function render(){
+  const grid=document.getElementById('bookGrid');
+  const show=filtered.slice(0,showN);
+  document.getElementById('showCount').textContent=show.length.toLocaleString();
+
+  if(!show.length){
+    grid.innerHTML=`<div class="empty" style="grid-column:1/-1">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">검색 결과가 없습니다</div>
+      <div class="empty-sub">다른 키워드나 필터 조건을 시도해 보세요</div>
+    </div>`;
+    document.getElementById('loadMore').style.display='none';
+    return;
+  }
+
+  if(viewMode==='grid'){
+    grid.innerHTML=show.map((b,i)=>`
+      <div class="book-card" data-idx="${BOOKS.indexOf(b)}">
+        <div class="book-card-spine" style="background:${getSpineColor(b)}"></div>
+        <div class="book-card-body">
+          <div class="book-card-cats">${catHtml(b)}</div>
+          <div class="book-title">${hl(b.nm)}</div>
+          <div class="book-auth">${hl(b.auth)}</div>
+          <div class="book-pub">${b.pub}</div>
+        </div>
+        <div class="book-card-foot">
+          <div class="book-yr">${b.yr?'<b>'+b.yr+'</b>년':''}</div>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.5"><path d="M5 3l4 4-4 4"/></svg>
+        </div>
+      </div>`).join('');
+  } else {
+    grid.innerHTML=`
+      <div class="book-row" style="background:#f8f7f4;cursor:default;padding:8px 16px">
+        <div style="width:28px;font-size:9px;color:#aaa;text-align:center">No.</div>
+        <div style="flex:1;font-size:10px;font-weight:700;color:#aaa">도서명</div>
+        <div style="width:100px;font-size:10px;font-weight:700;color:#aaa;text-align:center">저자</div>
+        <div style="width:80px;font-size:10px;font-weight:700;color:#aaa;text-align:center">출판사</div>
+        <div style="width:40px;font-size:10px;font-weight:700;color:#aaa;text-align:center">연도</div>
+        <div style="width:140px;font-size:10px;font-weight:700;color:#aaa">분류</div>
+      </div>
+      `+show.map((b,i)=>`
+      <div class="book-row" data-idx="${BOOKS.indexOf(b)}">
+        <div class="book-row-num">${i+1}</div>
+        <div class="book-row-title" style="border-left:3px solid ${getSpineColor(b)};padding-left:10px">${hl(b.nm)}</div>
+        <div class="book-row-auth">${hl(b.auth)}</div>
+        <div class="book-row-pub">${b.pub}</div>
+        <div class="book-row-yr">${b.yr||'-'}</div>
+        <div class="book-row-cats">${catHtml(b,4)}</div>
+      </div>`).join('');
+  }
+
+  document.getElementById('loadMore').style.display=filtered.length>showN?'block':'none';
+  // 카드 onclick에 실제 filtered 객체 전달
+  grid.querySelectorAll('[data-idx]').forEach((el,i)=>{
+    el.onclick=()=>openModal(filtered[i]);
+  });
+}
+
+// ── 모달
+function openModal(b){
+  document.getElementById('modalTitle').textContent=b.nm;
+  document.getElementById('modalAuth').textContent=b.auth+(b.yr?' · '+b.yr+'년':'');
+  document.getElementById('modalBg').classList.add('show');
+
+  const allCats=getCats(b);
+  const catTagsHtml=allCats.map(c=>`<span class="modal-tag modal-tag-${c.t}">${c.v}</span>`).join('');
+
+  document.getElementById('modalBody').innerHTML=`
+    ${b.pub?`<div class="modal-row"><div class="modal-label">출판사</div><div class="modal-val">${b.pub}</div></div>`:''}
+    ${b.yr?`<div class="modal-row"><div class="modal-label">출판년도</div><div class="modal-val"><b>${b.yr}</b>년</div></div>`:''}
+    <div class="modal-divider"></div>
+    ${b.계열.length?`<div class="modal-row"><div class="modal-label">계열</div><div class="modal-tags">${b.계열.map(c=>`<span class="modal-tag modal-tag-계열">${c}</span>`).join('')}</div></div>`:''}
+    ${b.교과.length?`<div class="modal-row"><div class="modal-label">교과</div><div class="modal-tags">${b.교과.map(c=>`<span class="modal-tag modal-tag-교과">${c}</span>`).join('')}</div></div>`:''}
+    ${b.전공.length?`<div class="modal-row"><div class="modal-label">세부전공</div><div class="modal-tags">${b.전공.map(c=>`<span class="modal-tag modal-tag-전공">${c}</span>`).join('')}</div></div>`:''}
+    <div class="modal-divider"></div>
+    <a class="modal-naver" href="https://search.naver.com/search.naver?query=${encodeURIComponent(b.nm+' '+b.auth)}" target="_blank">🔍 네이버에서 도서 검색 →</a>
+  `;
+}
+function closeModal(e){if(e.target===document.getElementById('modalBg'))document.getElementById('modalBg').classList.remove('show');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('modalBg').classList.remove('show');});
+
+
+// ── 사용자 매뉴얼
+function toggleManual(){
+  const body=document.getElementById('manualBody');
+  const arrow=document.getElementById('manualArrow');
+  const open=body.classList.toggle('open');
+  arrow.classList.toggle('open',open);
+}
+function switchMTab(tab){
+  ['start','filter','view','detail','faq'].forEach(t=>{
+    document.getElementById('mt-'+t).classList.toggle('active',t===tab);
+    document.getElementById('ms-'+t).classList.toggle('active',t===tab);
+  });
+}
+
+// ══════════════════════════════════════════
+// 통계 차트
+// ══════════════════════════════════════════
+let chartCat=null,chartSub=null,chartYr=null,statsOpen=false;
+
+const CAT_COLORS={'인문':'#3C3489','사회':'#1D9E75','자연':'#0F6E56','공학':'#D85A30','의약':'#E11D48','예체능':'#D4537E','교육':'#993556','국어':'#B91C1C','영어':'#0369A1','수학':'#1D4ED8','과학':'#047857','도덕':'#D97706'};
+
+function toggleStats(){
+  statsOpen=!statsOpen;
+  document.getElementById('statsContent').classList.toggle('open',statsOpen);
+  document.getElementById('statsArrow').classList.toggle('open',statsOpen);
+  if(statsOpen) buildCharts();
+}
+
+function buildCharts(){
+  const src=filtered.length?filtered:BOOKS;
+  document.getElementById('statsInfo').textContent=
+    (selFilter.계열.length||selFilter.교과.length||selFilter.전공.length||searchQ)?'(필터 적용됨)':'';
+
+  const 계열LIST=['인문','사회','자연','공학','의약','예체능','교육'];
+  const 교과LIST=['국어','영어','수학','과학','도덕'];
+  const catCnt={},subCnt={},yrCnt={};
+  계열LIST.forEach(c=>catCnt[c]=0);
+  교과LIST.forEach(c=>subCnt[c]=0);
+  src.forEach(b=>{
+    b.계열.forEach(c=>{if(catCnt[c]!==undefined)catCnt[c]++;});
+    b.교과.forEach(c=>{if(subCnt[c]!==undefined)subCnt[c]++;});
+    if(b.yr){const d=Math.floor(b.yr/5)*5;yrCnt[d]=(yrCnt[d]||0)+1;}
+  });
+  const yrKeys=Object.keys(yrCnt).map(Number).sort((a,b)=>a-b);
+  const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+
+  if(chartCat)chartCat.destroy();
+  chartCat=new Chart(document.getElementById('chartCat'),{
+    type:'doughnut',
+    data:{labels:계열LIST,datasets:[{data:계열LIST.map(c=>catCnt[c]),backgroundColor:계열LIST.map(c=>CAT_COLORS[c]||'#888'),borderWidth:1,borderColor:'#fff'}]},
+    options:{...base,plugins:{legend:{display:true,position:'right',labels:{boxWidth:9,font:{size:8},padding:3}}},cutout:'58%'}
+  });
+
+  if(chartSub)chartSub.destroy();
+  chartSub=new Chart(document.getElementById('chartSub'),{
+    type:'bar',
+    data:{labels:교과LIST,datasets:[{data:교과LIST.map(c=>subCnt[c]),backgroundColor:교과LIST.map(c=>CAT_COLORS[c]||'#888'),borderRadius:4,borderWidth:0}]},
+    options:{...base,scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{grid:{color:'#f0efe9'},ticks:{font:{size:9}}}}}
+  });
+
+  if(chartYr)chartYr.destroy();
+  chartYr=new Chart(document.getElementById('chartYr'),{
+    type:'bar',
+    data:{labels:yrKeys.map(y=>y+'~'),datasets:[{data:yrKeys.map(y=>yrCnt[y]),backgroundColor:'rgba(13,43,110,.65)',borderRadius:3,borderWidth:0}]},
+    options:{...base,scales:{x:{grid:{display:false},ticks:{font:{size:8},maxRotation:45,autoSkip:false}},y:{grid:{color:'#f0efe9'},ticks:{font:{size:9}}}}}
+  });
+}
+
+// ══════════════════════════════════════════
+// 가이드 드로어
+// ══════════════════════════════════════════
+function openGuide(){
+  document.getElementById('guideOverlay').classList.add('open');
+  document.getElementById('guideDrawer').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeGuide(){
+  document.getElementById('guideOverlay').classList.remove('open');
+  document.getElementById('guideDrawer').classList.remove('open');
+  document.body.style.overflow='';
+}
+function switchGuide(tab){
+  ['change','setech','탐구','perf','cc'].forEach(t=>{
+    document.getElementById('gt-'+t).classList.toggle('active',t===tab);
+    document.getElementById('gs-'+t).classList.toggle('active',t===tab);
+  });
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGuide();});
+
+// ── 초기 렌더
+applyAll();
+</script>
+<div class="guide-overlay" id="guideOverlay" onclick="closeGuide()"></div>
+<div class="guide-drawer" id="guideDrawer">
+  <div class="guide-head">
+    <div><div class="guide-head-title">📖 독서활용 학종대비 가이드</div><div class="guide-head-sub">2022 개정 교육과정 · 2028대입 기준 · ipsiai.com</div></div>
+    <button class="guide-close" onclick="closeGuide()">✕</button>
+  </div>
+  <div class="guide-tabs">
+    <button class="guide-tab active" id="gt-change" onclick="switchGuide('change')">⚡ 핵심변경</button>
+    <button class="guide-tab" id="gt-setech" onclick="switchGuide('setech')">📝 세특전략</button>
+    <button class="guide-tab" id="gt-탐구" onclick="switchGuide('탐구')">🔬 심화탐구</button>
+    <button class="guide-tab" id="gt-perf" onclick="switchGuide('perf')">📋 수행평가</button>
+    <button class="guide-tab" id="gt-cc" onclick="switchGuide('cc')">🏫 창체3영역</button>
+  </div>
+  <div class="guide-body">
+    <div class="guide-section active" id="gs-change">
+      <div class="gs-badge">2025~2028 핵심 변화</div>
+      <div class="gs-title">독서 기재 제도 변경 완전 정리</div>
+      <div class="gs-card red"><div class="gs-card-label red">🚫 독서활동상황 란</div><div class="gs-card-text">2025학년도부터 <b>완전 폐지</b> — 도서명·저자명 기재 불가. 대입 자료에도 미제공.</div></div>
+      <div class="gs-card green"><div class="gs-card-label green">✅ 독서를 세특에 반영하는 방법</div><div class="gs-card-text">도서명은 쓸 수 없지만, <b>도서에서 얻은 개념·문제의식·탐구 과정</b>은 세특에 반영 가능. 독서는 이제 <b>"역량의 원천"</b>.</div></div>
+      <div class="gs-card red"><div class="gs-card-label red">🚫 소논문(연구보고서) 기재 금지</div><div class="gs-card-text"><b>자율탐구활동 소논문</b> 관련 사항 일체 기재 불가 (편법 기재도 금지).<br>예외: 수학과제탐구·사회문제탐구·융합과학탐구·과학과제연구·사회과제연구 <b>5개 과목 수업 중</b>만 허용 (실적 제외).</div></div>
+      <div class="gs-card gold"><div class="gs-card-label gold">⚠️ 창체 영역 구조 변경</div><div class="gs-card-text">4개 영역 → <b>3개 영역</b>(자율·자치활동 / 동아리활동 / 진로활동). 봉사활동은 <b>동아리활동 하위</b>로 통합.</div></div>
+      <div class="gs-compare">
+        <div class="gs-compare-col bad"><div class="h">❌ 기재 금지</div>○○저(著)의 도서를 읽고<br>○○ 소논문 작성 및 제출<br>봉사활동 별도 영역 기재</div>
+        <div class="gs-compare-col good"><div class="h">✅ 기재 가능</div>~ 개념에 관심 가지고 탐구<br>수업 중 탐구 과정 역량 표현<br>동아리 내 봉사 연계 활동</div>
+      </div>
+    </div>
+    <div class="guide-section" id="gs-setech">
+      <div class="gs-badge">세특 기재 전략</div>
+      <div class="gs-title">도서명 없이 독서 역량 표현하기</div>
+      <div class="gs-step"><div class="gs-step-num">1</div><div class="gs-step-body"><div class="label">도서 독해 — Reading → Understanding</div><div class="desc">핵심 개념·주장·사례 정리. 단순 줄거리가 아닌 <b>"왜 그런가?"</b>에 집중.</div></div></div>
+      <div class="gs-step"><div class="gs-step-num">2</div><div class="gs-step-body"><div class="label">교과 연결 — Understanding → Linking</div><div class="desc">도서의 개념과 수업 교과 내용을 연결. <b>"수업에서 배운 A 개념이 이 문제와 어떻게 관련되는가?"</b></div></div></div>
+      <div class="gs-step"><div class="gs-step-num">3</div><div class="gs-step-body"><div class="label">세특 활동 — Linking → Expression</div><div class="desc">수업 발표·토론·모둠 활동·보고서로 표현. <b>교사가 관찰할 수 있는 '활동'</b>으로 만들어야 세특 기재로 연결.</div></div></div>
+      <div class="gs-warn">⚠️ <b>에세이·소논문 주의</b>: '에세이 작성', '소논문 제출'이라는 사실이 아닌, 그 과정에서 보인 <b>탐구 역량과 사고 과정</b>을 기재해야 합니다.</div>
+      <div class="gs-ok">✅ <b>올바른 세특 예시</b>: "암 억제 유전자의 돌연변이가 세포주기 이상을 유발하는 기전에 관심을 가지고, 교과에서 학습한 DNA 복제 개념을 확장하여 종양 억제 단백질의 작동 원리를 스스로 도식화하였음..."</div>
+    </div>
+    <div class="guide-section" id="gs-탐구">
+      <div class="gs-badge">심화탐구주제 설계</div>
+      <div class="gs-title">독서 → 탐구 전환 4단계 프레임</div>
+      <div class="gs-card"><div class="gs-card-label">STEP 01 — 문제 발견</div><div class="gs-card-text"><b>Reading → Questioning</b><br>"왜?", "정말?", "어떻게 해결?" 질문 3개 이상 생성. <b>인과분석형·비교형·대안탐색형</b> 질문이 탐구주제로 최적.</div></div>
+      <div class="gs-card gold"><div class="gs-card-label gold">STEP 02 — 주제 구체화</div><div class="gs-card-text"><b>Questioning → Topic Setting</b><br>①교과 연결 ②자료 수집 가능 ③명확한 범위 ④자신만의 관점. 좁고 구체적일수록 탐구 품질 높음.</div></div>
+      <div class="gs-card green"><div class="gs-card-label green">STEP 03 — 자료 수집·분석</div><div class="gs-card-text"><b>Topic → Research</b><br>통계청·NDSL·PubMed·Google Scholar 활용. <b>단순 요약이 아닌 비교·분석</b>이 핵심.</div></div>
+      <div class="gs-card purple"><div class="gs-card-label purple">STEP 04 — 결론·발표</div><div class="gs-card-text"><b>Research → Presentation</b><br>자신만의 결론 + 한계 명시 + 후속 탐구 방향. <b>탐구의 한계를 정직하게 밝히는 것</b>이 학술 역량의 표현.</div></div>
+    </div>
+    <div class="guide-section" id="gs-perf">
+      <div class="gs-badge">수행평가 연계</div>
+      <div class="gs-title">수행평가 유형별 독서 연계 전략</div>
+      <div class="gs-card"><div class="gs-card-label">📄 탐구 보고서 (정규수업 內)</div><div class="gs-card-text">독서에서 발견한 문제의식 → 탐구 주제 설정. 수업 중 탐구 과정·역량 중심 기재. <b>소논문 실적(제목 등) 직접 기재 불가.</b></div></div>
+      <div class="gs-card green"><div class="gs-card-label green">🎤 발표·토론</div><div class="gs-card-text">독서 내용을 교과 개념으로 재해석하여 발표. 도서의 반론 관점을 토론에서 제시 → 논리적 사고 역량으로 기재.</div></div>
+      <div class="gs-card purple"><div class="gs-card-label purple">📊 분석·비교 보고서 (에세이 대체)</div><div class="gs-card-text">도서 주장과 교과 이론 비교 분석. <b>에세이 제목 직접 기재 불가</b> — 탐구 과정에서 나타난 역량만 기재.</div></div>
+      <div class="gs-card teal"><div class="gs-card-label">🛠 프로젝트·제작</div><div class="gs-card-text">도서에서 제안된 해결책을 실제 구현. 창의적 문제 해결력으로 기재 가능.</div></div>
+      <div class="gs-warn">⚠️ <b>소논문 허용 5개 과목</b>: 수학과제탐구, 사회문제탐구, 융합과학탐구, 과학과제연구, 사회과제연구 — 수업 중 작성 시 실적(제목·참여인원·소요시간) 제외하고 세특 기재 가능.</div>
+    </div>
+    <div class="guide-section" id="gs-cc">
+      <div class="gs-badge">2022 개정 교육과정</div>
+      <div class="gs-title">창체 3개 영역 구조 (2028대입 기준)</div>
+      <div class="gs-card red"><div class="gs-card-label red">구조 변경: 4개 → 3개 영역</div><div class="gs-card-text">기존 자율·동아리·<b style="color:#B71C1C">봉사</b>·진로 4개에서 봉사활동이 <b>동아리활동의 하위 활동</b>으로 통합. 별도 봉사활동 영역 없음.</div></div>
+      <div class="gs-card"><div class="gs-card-label">① 자율·자치활동 (자율활동+자치활동)</div><div class="gs-card-text">학급 독서 토론 주도·기획 / 학교 주제 탐구 주간 / 프로젝트형 봉사 연계 가능. <b>자발성·주도성·자치역량</b> 강조.</div></div>
+      <div class="gs-card green"><div class="gs-card-label green">② 동아리활동 (학술·문화·여가 + 봉사 하위통합)</div><div class="gs-card-text">독서·토론 동아리 발표 / 전공 탐구 동아리 / <b>동아리 내 봉사활동 연계 운영 가능</b>. 협업·발표 역할 강조.</div></div>
+      <div class="gs-card gold"><div class="gs-card-label gold">③ 진로활동 (진로탐색 + 진로설계·실천)</div><div class="gs-card-text">전공 관련 도서 읽고 진로 탐색 보고서 / 직업인 인터뷰 전 도서 사전 학습. <b>전공이해도·진로 관심</b> 강조.</div></div>
+      <div class="gs-ok">✅ <b>창체 기재 핵심</b>: 활동의 동기·과정·성찰 중심 서술. 도서명 직접 기재 불가. 봉사활동은 동아리활동 안에서 연계 서술.</div>
+    </div>
+  </div>
+  <div class="guide-footer"><b>ipsiai.com</b> 김휘창입시컨설팅 · 시대학원 AI입시연구소<br>031-978-1117 · 고양시 덕양구 백양로51 (화정역) · <b>교과세특 추천도서 300권 기준</b></div>
+</div>
+</body>
+</html>
